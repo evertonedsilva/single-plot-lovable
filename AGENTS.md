@@ -28,3 +28,9 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+- All data parsing and fitting runs in the browser (src/lib/table-parse.ts, src/lib/regression.ts); no backend. Why: user requires data never leaves the device.
+- Never hard-code column names or dataset themes in logic; detection is generic. Why: app must work for any domain.
+- Plotly is loaded via dynamic import inside useEffect (src/components/analysis/PlotView.tsx). Why: it is browser-only and must not run during SSR.
+- Non-linear fits use Levenberg–Marquardt and must return ok:false instead of a bad result when not converged or R² < 0.
