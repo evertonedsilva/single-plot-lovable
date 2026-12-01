@@ -25,7 +25,7 @@ interface Props {
 
 type PlotlyModule = typeof import("plotly.js-dist-min");
 
-const font = { family: "IBM Plex Sans, system-ui, sans-serif", color: "#2b2a27", size: 12 };
+const font = { family: "Plus Jakarta Sans, system-ui, sans-serif", color: "#2b2a27", size: 12 };
 const grid = "#e6e1d6";
 
 function curvePoints(s: Series, logX: boolean): { x: number[]; y: number[] } | null {

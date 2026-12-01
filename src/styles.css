@@ -63,7 +63,7 @@
   --color-chart-4: var(--chart-4);
   --color-chart-5: var(--chart-5);
   --color-warning-foreground: var(--warning-foreground);
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
@@ -76,20 +76,20 @@
 }
 
 :root {
-  --radius: 0.5rem;
-  --background: oklch(0.975 0.008 85);
+  --radius: 0.75rem;
+  --background: oklch(0.982 0.006 85);
   --foreground: oklch(0.26 0.01 80);
   --card: oklch(0.995 0.004 85);
   --card-foreground: oklch(0.26 0.01 80);
   --popover: oklch(0.995 0.004 85);
   --popover-foreground: oklch(0.26 0.01 80);
-  --primary: oklch(0.47 0.075 200);
+  --primary: oklch(0.52 0.08 195);
   --primary-foreground: oklch(0.985 0.005 85);
   --secondary: oklch(0.95 0.012 85);
   --secondary-foreground: oklch(0.26 0.01 80);
   --muted: oklch(0.95 0.012 85);
   --muted-foreground: oklch(0.5 0.015 80);
-  --accent: oklch(0.68 0.15 45);
+  --accent: oklch(0.74 0.12 55);
   --accent-foreground: oklch(0.99 0 0);
   --warning-foreground: oklch(0.5 0.12 65);
   --destructive: oklch(0.53 0.19 28);
