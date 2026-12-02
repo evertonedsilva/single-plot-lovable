@@ -1,13 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useCallback, useMemo, useRef, useState, type DragEvent } from "react";
-import { AlertTriangle, ChevronDown, Download, FileUp, FlaskConical, ClipboardPaste, X } from "lucide-react";
+import { AlertTriangle, ChevronDown, Download, FileUp, FlaskConical, ClipboardPaste, ShieldCheck, ChartScatter, FileText, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { buildTable, detectOptions, groupCandidates, type DecimalSep, type Delimiter, type ParseOptions } from "@/lib/table-parse";
-import { fitModel, fmt, type ModelKind } from "@/lib/regression";
+import { fitModel, type ModelKind } from "@/lib/regression";
 import { buildPlotData, PALETTE } from "@/lib/plot-data";
 import { SAMPLE_DATA } from "@/lib/sample-data";
 import { PlotView, type PlotHandle, type Series } from "@/components/analysis/PlotView";
@@ -45,7 +45,7 @@ const delimName = (d: Delimiter) => DELIMS.find((x) => x.v === d)?.label ?? d;
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="space-y-1.5">
+    <div className="min-w-0 space-y-1.5">
       <Label className="text-xs text-muted-foreground">{label}</Label>
       {children}
     </div>
@@ -146,7 +146,7 @@ function Index() {
     () =>
       plot?.groups.map((g, i) => ({
         ...g,
-        color: PALETTE[i % PALETTE.length]!,
+        color: PALETTE[i % PALETTE.length] ?? "var(--chart-1)",
         fit: fitModel(model, g.xs, g.ys, degree),
       })) ?? [],
     [plot, model, degree],
@@ -167,13 +167,14 @@ function Index() {
       onClick={() => fileInput.current?.click()}
       role="button"
       tabIndex={0}
-      onKeyDown={(e) => e.key === "Enter" && fileInput.current?.click()}
-      className={`cursor-pointer rounded-xl border-2 border-dashed text-center transition-colors ${big ? "px-6 py-12" : "flex items-center gap-3 px-4 py-3 text-left"} ${dragging ? "border-primary bg-secondary" : "border-border hover:border-primary/60"}`}
+      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); fileInput.current?.click(); } }}
+      aria-label={big ? "Carregar arquivo" : "Trocar arquivo"}
+      className={`cursor-pointer rounded-lg border border-dashed text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${big ? "px-5 py-10 sm:py-14" : "flex items-center gap-3 px-3 py-2 text-left"} ${dragging ? "border-primary bg-secondary" : "border-input bg-card hover:border-primary hover:bg-secondary/40"}`}
     >
-      <FileUp className={`${big ? "mx-auto mb-3 h-9 w-9" : "h-5 w-5 shrink-0"} text-primary`} />
+      <div className={big ? "mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-lg bg-secondary text-primary" : "text-primary"}><FileUp className={big ? "h-6 w-6" : "h-4 w-4"} /></div>
       <div className="min-w-0">
-        <p className={`${big ? "text-base" : "text-sm"} font-semibold`}>{big ? "Clique ou arraste seu arquivo aqui" : "Trocar arquivo"}</p>
-        <p className="text-xs text-muted-foreground">.csv, .txt ou .tsv{big ? " · seus dados ficam só no seu computador" : ""}</p>
+        <p className={`${big ? "text-base" : "text-sm"} font-semibold`}>{big ? "Arraste sua tabela aqui" : "Trocar arquivo"}</p>
+        <p className="text-xs text-muted-foreground">.csv, .txt ou .tsv{big ? " · ou clique para escolher" : ""}</p>
       </div>
       <input
         ref={fileInput}
@@ -195,24 +196,21 @@ function Index() {
   return (
     <div className="min-h-screen bg-background">
       <header className="border-b border-border bg-card">
-        <div className="mx-auto flex max-w-6xl items-center gap-3 px-5 py-4">
-          <svg viewBox="0 0 32 32" className="h-9 w-9 shrink-0" aria-hidden>
-            <rect width="32" height="32" rx="9" className="fill-primary" />
-            <path d="M6 24 C 12 22, 16 12, 26 8" className="stroke-primary-foreground" strokeWidth="2" fill="none" />
-            {[[8, 21], [13, 19], [17, 13], [22, 11]].map(([cx, cy]) => (
-              <circle key={cx} cx={cx} cy={cy} r="1.8" className="fill-accent" />
-            ))}
-          </svg>
-          <div className="min-w-0">
-            <h1 className="truncate text-xl font-bold tracking-tight">Single Plot</h1>
-            <p className="truncate text-sm text-muted-foreground">Seu gráfico em segundos · os dados não saem do seu navegador</p>
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
+          <div className="flex items-center gap-2.5">
+            <ChartScatter className="h-7 w-7 text-primary" strokeWidth={1.8} aria-hidden />
+            <h1 className="text-lg font-bold">Single Plot<span className="text-primary">.</span></h1>
+          </div>
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <ShieldCheck className="h-4 w-4 text-primary" />
+            <span>Dados só no seu dispositivo</span>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl space-y-5 p-5">
+      <main className="mx-auto max-w-6xl space-y-6 px-5 py-6 sm:px-8 sm:py-8">
         {/* Dados */}
-        <section className="rounded-2xl border border-border bg-card p-5 shadow-sm">
+        <section aria-label="Carregar dados" className={hasData ? "border-b border-border pb-4" : "mx-auto max-w-2xl py-4 sm:py-8"}>
           {hasData ? (
             <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
               {dropzone(false)}
@@ -221,23 +219,22 @@ function Index() {
                   <ClipboardPaste /> Colar dados
                 </Button>
                 <Button variant="outline" size="sm" onClick={() => loadText(SAMPLE_DATA, "Dados de exemplo")}>
-                  <FlaskConical /> Carregar dados de exemplo
+                  <FlaskConical /> Dados de exemplo
                 </Button>
               </div>
             </div>
           ) : (
-            <div className="space-y-4">
-              <div className="text-center">
-                <h2 className="text-lg font-semibold">Comece carregando uma tabela</h2>
-                <p className="mt-1 text-sm text-muted-foreground">Qualquer área, qualquer cabeçalho. O formato é detectado sozinho.</p>
+            <div className="space-y-5">
+              <div className="mb-7 text-center">
+                <h2 className="text-3xl font-semibold">Comece com seus dados</h2>
               </div>
               {dropzone(true)}
               <div className="flex flex-wrap justify-center gap-2">
                 <Button variant="outline" onClick={() => setPasteOpen((v) => !v)}>
                   <ClipboardPaste /> Colar dados
                 </Button>
-                <Button onClick={() => loadText(SAMPLE_DATA, "Dados de exemplo")}>
-                  <FlaskConical /> Carregar dados de exemplo
+                <Button variant="secondary" onClick={() => loadText(SAMPLE_DATA, "Dados de exemplo")}>
+                  <FlaskConical /> Dados de exemplo
                 </Button>
               </div>
             </div>
@@ -258,14 +255,14 @@ function Index() {
           )}
           {loadError && <div className="mt-3"><ErrorBox>{loadError}</ErrorBox></div>}
           {source && opts && detected && (
-            <details className="group mt-4 rounded-xl bg-secondary px-4 py-3">
+            <details className="group mt-3">
               <summary className="flex cursor-pointer list-none items-center gap-2 text-sm">
                 <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
-                <span className="min-w-0 truncate"><span className="font-medium">{source}</span> <span className="text-muted-foreground">· Opções avançadas de leitura</span></span>
+                <span className="min-w-0 truncate text-xs text-muted-foreground">{source}</span><span className="ml-auto shrink-0 text-xs text-muted-foreground">Opções avançadas</span>
               </summary>
               <div className="mt-3 space-y-3">
                 <p className="text-xs text-muted-foreground">
-                  Detectado: {delimName(detected.delimiter)}, decimal “{detected.decimal}”, {detected.header ? "com" : "sem"} cabeçalho. Só mude se algo parecer errado.
+                  Detectado: {delimName(detected.delimiter)}, decimal “{detected.decimal}”, {detected.header ? "com" : "sem"} cabeçalho.
                 </p>
                 <div className="grid gap-3 sm:grid-cols-3 sm:items-end">
                   <Field label="Separador de colunas">
@@ -293,23 +290,23 @@ function Index() {
         {table?.error && <ErrorBox>{table.error}</ErrorBox>}
 
         {hasData && plot && (
-          <section className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-b border-border px-5 py-3">
+          <section aria-label="Gráfico e opções" className="min-w-0">
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 pb-3">
               <h2 className="truncate text-base font-semibold">
                 {colName(yIdx)} <span className="font-normal text-muted-foreground">vs</span> {colName(xIdx)}
               </h2>
-              <Button size="sm" variant="outline" onClick={() => plotRef.current?.downloadPng()}>
+              <Button size="sm" variant="ghost" onClick={() => plotRef.current?.downloadPng()}>
                 <Download /> Baixar PNG
               </Button>
             </div>
-            <div className="p-3">
+            <div className="min-w-0 bg-card">
               {totalPoints === 0 ? (
                 <ErrorBox>Nenhum ponto válido para essas colunas.</ErrorBox>
               ) : (
                 <PlotView ref={plotRef} series={series} xLabel={colName(xIdx)} yLabel={colName(yIdx)} logX={logX} logY={logY} lines={lines} showResiduals={residuals && model !== "none"} />
               )}
             </div>
-            <div className="flex flex-wrap gap-x-5 gap-y-1 px-5 pb-3 text-xs text-muted-foreground">
+            <div className="flex flex-wrap gap-x-5 gap-y-1 py-3 text-xs text-muted-foreground">
               <span>{totalPoints} pontos plotados</span>
               {plot.missing > 0 && <span>{plot.missing} linha(s) com valor faltante ignorada(s)</span>}
               {plot.logDropped > 0 && (
@@ -318,12 +315,11 @@ function Index() {
                   {plot.logDropped} ponto(s) com valor ≤ 0 ignorado(s) pela escala log
                 </span>
               )}
-              <span className="ml-auto">Arraste para dar zoom · duplo clique para voltar</span>
             </div>
 
             {/* Barra de controles */}
-            <div className="space-y-4 border-t border-border bg-secondary/60 px-5 py-4">
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="space-y-4 border-y border-border py-4">
+              <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
                 <ColSelect label="Eixo X" value={xIdx} cols={numericCols} onChange={setXIdx} />
                 <ColSelect label="Eixo Y" value={yIdx} cols={numericCols} onChange={setYIdx} />
                 <Field label="Agrupar por">
@@ -346,7 +342,9 @@ function Index() {
                   </Select>
                 </Field>
               </div>
-              <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+              <details className="group">
+                <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs text-muted-foreground"><ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" /> Mais opções do gráfico</summary>
+                <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
                 <Toggle id="lines" label="Ligar pontos" checked={lines} onChange={setLines} />
                 <Toggle id="logx" label="X logarítmico" checked={logX} onChange={setLogX} />
                 <Toggle id="logy" label="Y logarítmico" checked={logY} onChange={setLogY} />
@@ -360,13 +358,14 @@ function Index() {
                   </div>
                 )}
                 {model !== "none" && <Toggle id="res" label="Mostrar resíduos" checked={residuals} onChange={setResiduals} />}
-              </div>
+                </div>
+              </details>
             </div>
           </section>
         )}
 
           {table && !table.error && model !== "none" && series.length > 0 && (
-            <div className="rounded-2xl border border-border bg-card shadow-sm">
+            <section className="min-w-0 border-b border-border pb-4">
               <h2 className="border-b border-border px-5 py-3 text-sm font-semibold">Resultado do ajuste — {MODELS.find((m) => m.v === model)?.label}{model === "poly" ? ` (grau ${degree})` : ""}</h2>
               {failed.length > 0 && (
                 <div className="px-5 pt-3">
@@ -412,17 +411,17 @@ function Index() {
                   </tbody>
                 </table>
               </div>
-            </div>
+            </section>
           )}
 
           {table && table.columns.length > 0 && (
-            <div className="rounded-2xl border border-border bg-card shadow-sm">
-              <div className="border-b border-border px-5 py-3">
-                <h2 className="text-sm font-semibold">Prévia dos dados</h2>
-                <p className="text-xs text-muted-foreground">
-                  {table.rowCount} linhas · {table.columns.length} colunas · primeiras 10 linhas
-                </p>
-              </div>
+            <details className="group min-w-0 border-b border-border pb-4">
+              <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 py-2">
+                <FileText className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm font-medium">Prévia dos dados</span>
+                <span className="text-xs text-muted-foreground">{table.rowCount} linhas · {table.columns.length} colunas</span>
+                <ChevronDown className="ml-auto h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" />
+              </summary>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead>
@@ -430,7 +429,7 @@ function Index() {
                       {table.columns.map((c) => (
                         <th key={c.index} className={`whitespace-nowrap border-b border-border px-3 py-2 text-left font-medium ${c.ignored ? "opacity-50" : ""}`}>
                           <div>{c.name}</div>
-                          <div className="mt-0.5 font-mono text-[10px] font-normal uppercase tracking-wide text-muted-foreground">
+                          <div className="mt-0.5 font-mono text-[10px] font-normal text-muted-foreground">
                             {c.ignored ? `ignorada · ${c.ignoreReason}` : c.type === "numeric" ? "numérica" : c.type === "categorical" ? `categórica · ${c.distinct}` : "vazia"}
                           </div>
                         </th>
@@ -450,7 +449,7 @@ function Index() {
                   </tbody>
                 </table>
               </div>
-            </div>
+            </details>
           )}
       </main>
     </div>

@@ -25,8 +25,16 @@ interface Props {
 
 type PlotlyModule = typeof import("plotly.js-dist-min");
 
-const font = { family: "Plus Jakarta Sans, system-ui, sans-serif", color: "#2b2a27", size: 12 };
-const grid = "#e6e1d6";
+// Plotly needs RGB colors; resolve the shared CSS theme in the browser.
+function themeColor(token: string): string {
+  const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+  const context = document.createElement("canvas").getContext("2d");
+  if (!context) return value;
+  context.fillStyle = value;
+  context.fillRect(0, 0, 1, 1);
+  const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
+  return `rgb(${r ?? 0}, ${g ?? 0}, ${b ?? 0})`;
+}
 
 function curvePoints(s: Series, logX: boolean): { x: number[]; y: number[] } | null {
   if (!s.fit?.ok || s.xs.length === 0) return null;
@@ -63,18 +71,20 @@ export const PlotView = forwardRef<PlotHandle, Props>(function PlotView(props, r
       const mod = plotly.current ?? imported.default ?? imported;
       if (cancelled || !mainRef.current) return;
       plotly.current = mod;
+      const font = { family: "Plus Jakarta Sans, system-ui, sans-serif", color: themeColor("--muted-foreground"), size: 11 };
+      const grid = themeColor("--border");
       const { series, xLabel, yLabel, logX, logY, lines, showResiduals } = props;
       const multi = series.length > 1;
       const data: Plotly.Data[] = [];
       for (const s of series) {
-        const order = s.xs.map((_, i) => i).sort((a, b) => s.xs[a]! - s.xs[b]!);
+        const order = s.xs.map((_, i) => i).sort((a, b) => (s.xs[a] ?? 0) - (s.xs[b] ?? 0));
         data.push({
           type: "scatter",
           mode: lines ? "lines+markers" : "markers",
           name: s.name,
           legendgroup: s.name,
-          x: lines ? order.map((i) => s.xs[i]!) : s.xs,
-          y: lines ? order.map((i) => s.ys[i]!) : s.ys,
+          x: lines ? order.map((i) => s.xs[i] ?? 0) : s.xs,
+          y: lines ? order.map((i) => s.ys[i] ?? 0) : s.ys,
           marker: { color: s.color, size: 7, opacity: 0.85 },
           line: { color: s.color, width: 1.2 },
           hovertemplate: `${multi ? `<b>${s.name}</b><br>` : ""}${xLabel}: %{x}<br>${yLabel}: %{y}<extra></extra>`,
@@ -97,16 +107,16 @@ export const PlotView = forwardRef<PlotHandle, Props>(function PlotView(props, r
         title: { text: title },
         type: log ? "log" : "linear",
         gridcolor: grid,
-        zerolinecolor: "#cfc8b8",
-        linecolor: "#8a857a",
-        mirror: true,
+        zerolinecolor: grid,
+        linecolor: grid,
+        mirror: false,
         ticks: "outside",
       });
       const layout: Partial<Plotly.Layout> = {
         font,
-        paper_bgcolor: "rgba(0,0,0,0)",
-        plot_bgcolor: "#fffdf8",
-        margin: { l: 70, r: 20, t: 20, b: 60 },
+        paper_bgcolor: themeColor("--card"),
+        plot_bgcolor: themeColor("--card"),
+        margin: { l: 55, r: 15, t: 15, b: 55 },
         xaxis: axis(xLabel, logX),
         yaxis: axis(yLabel, logY),
         showlegend: multi,
@@ -133,7 +143,7 @@ export const PlotView = forwardRef<PlotHandle, Props>(function PlotView(props, r
               mode: "markers",
               name: s.name,
               x: s.xs,
-              y: s.xs.map((x, i) => s.ys[i]! - f.predict(x)),
+              y: s.xs.map((x, i) => (s.ys[i] ?? 0) - f.predict(x)),
               marker: { color: s.color, size: 6 },
               hovertemplate: `${xLabel}: %{x}<br>resíduo: %{y:.4g}<extra></extra>`,
             };
@@ -146,7 +156,7 @@ export const PlotView = forwardRef<PlotHandle, Props>(function PlotView(props, r
             height: 260,
             showlegend: false,
             xaxis: axis(xLabel, logX),
-            yaxis: { ...axis("Resíduo (y − ŷ)", false), zerolinecolor: "#2b2a27", zerolinewidth: 1.5 },
+            yaxis: { ...axis("Resíduo (y − ŷ)", false), zerolinecolor: themeColor("--foreground"), zerolinewidth: 1.5 },
           },
           config,
         );
@@ -166,7 +176,7 @@ export const PlotView = forwardRef<PlotHandle, Props>(function PlotView(props, r
 
   return (
     <div className="space-y-4">
-      <div ref={mainRef} className="h-[480px] w-full" aria-label="Gráfico de dispersão" />
+      <div ref={mainRef} className="h-[340px] w-full sm:h-[360px]" aria-label="Gráfico de dispersão" />
       {props.showResiduals && (
         <div>
           <h3 className="mb-1 font-mono text-xs uppercase tracking-wider text-muted-foreground">Resíduos</h3>
