@@ -8,6 +8,7 @@ export interface ParseOptions {
   delimiter: Delimiter;
   decimal: DecimalSep;
   header: boolean;
+  headerLines?: number;
 }
 
 export interface Column {
@@ -80,7 +81,7 @@ export function detectDelimiter(text: string): Delimiter {
   const order: Delimiter[] = ["\t", ";", ",", " "];
   for (const d of order) {
     const rows = splitRows(sample, d);
-    const { mode, frac } = consistency(rows);
+    const { mode, frac } = consistency(rows.filter((r) => r.length > 1));
     if (mode < 2 || frac < 0.8) continue;
     if (d === ",") {
       // "1,5 2,3" is space-separated with decimal commas, not comma-separated.
@@ -129,11 +130,26 @@ export function detectHeader(rows: string[][], decimal: DecimalSep): boolean {
   return allText && first.some((c) => !isMissing(c));
 }
 
+/** Heuristic: locate the first stable numeric block, without assuming column names. */
+export function detectHeaderLines(rows: string[][], decimal: DecimalSep): number {
+  const { mode } = consistency(rows);
+  const sample = rows.slice(0, 300);
+  const numericColumns = Array.from({ length: mode }, (_, j) => j).filter((j) => {
+    const cells = sample.slice(-Math.max(3, Math.ceil(sample.length / 2))).map((r) => r[j]).filter((c) => !isMissing(c));
+    return cells.length > 0 && cells.filter((c) => parseNumber(c, decimal) !== null).length / cells.length >= 0.8;
+  });
+  if (!numericColumns.length) return detectHeader(rows, decimal) ? 1 : 0;
+  const looksLikeData = (r: string[]) => r.length === mode && numericColumns.some((j) => parseNumber(r[j], decimal) !== null) && numericColumns.every((j) => isMissing(r[j]) || parseNumber(r[j], decimal) !== null);
+  const start = sample.findIndex((r, i) => looksLikeData(r) && sample.slice(i, i + 3).every(looksLikeData));
+  return start < 0 ? (detectHeader(rows, decimal) ? 1 : 0) : start;
+}
+
 export function detectOptions(text: string): ParseOptions {
   const delimiter = detectDelimiter(text);
   const rows = splitRows(text, delimiter);
   const decimal = detectDecimal(rows, delimiter);
-  return { delimiter, decimal, header: detectHeader(rows, decimal) };
+  const headerLines = detectHeaderLines(rows, decimal);
+  return { delimiter, decimal, header: headerLines > 0, headerLines };
 }
 
 const INDEX_NAME = /^(rownames|row\.names|row_names|unnamed:?\s*\d*|\.\.\.\d+)$/i;
@@ -145,8 +161,9 @@ export function buildTable(text: string, options: ParseOptions): ParsedTable {
   if (rows.length === 0) return { ...empty, error: "Nenhuma linha de dados encontrada." };
   const width = Math.max(...rows.map((r) => r.length));
   const padded = rows.map((r) => Array.from({ length: width }, (_, j) => r[j] ?? ""));
-  const headerRow = options.header ? (padded[0] ?? null) : null;
-  const dataRows = options.header ? padded.slice(1) : padded;
+  const count = Math.min(rows.length, Math.max(0, Math.floor(options.headerLines ?? (options.header ? 1 : 0))));
+  const headerRow = count > 0 ? (padded[count - 1] ?? null) : null;
+  const dataRows = padded.slice(count);
   if (dataRows.length === 0) return { ...empty, headerRow, error: "Há apenas o cabeçalho, sem linhas de dados." };
 
   const used = new Map<string, number>();

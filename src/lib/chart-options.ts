@@ -1,0 +1,71 @@
+import type { FitResult } from './regression';
+
+export interface Series {
+  name: string;
+  color: string;
+  xs: number[];
+  ys: number[];
+  fit: FitResult | null;
+}
+export const FONTS = {
+  default: 'Plus Jakarta Sans, system-ui, sans-serif',
+  classic: 'Georgia, Times New Roman, serif',
+  corporate: 'Arial, Helvetica, sans-serif',
+  technical: 'IBM Plex Mono, Courier New, monospace',
+};
+export const POSITIONS = {
+  'top-right': { x: 0.98, y: 0.98, xanchor: 'right', yanchor: 'top' },
+  'top-center': { x: 0.5, y: 0.98, xanchor: 'center', yanchor: 'top' },
+  'top-left': { x: 0.02, y: 0.98, xanchor: 'left', yanchor: 'top' },
+  'bottom-right': { x: 0.98, y: 0.02, xanchor: 'right', yanchor: 'bottom' },
+  'bottom-center': { x: 0.5, y: 0.02, xanchor: 'center', yanchor: 'bottom' },
+  'bottom-left': { x: 0.02, y: 0.02, xanchor: 'left', yanchor: 'bottom' },
+} as const;
+export type FitPosition = keyof typeof POSITIONS;
+export const PALETTES = {
+  balanced: ['--chart-2', '--chart-1', '--chart-3', '--chart-4', '--chart-5'],
+  soft: ['--plot-soft-1', '--plot-soft-2', '--plot-soft-3', '--plot-soft-4'],
+  contrast: ['--plot-contrast-1', '--plot-contrast-2', '--plot-contrast-3', '--plot-contrast-4'],
+};
+export const DEFAULT_CHART = {
+  bars: false, points: true, lines: false, showFit: true,
+  font: 'default', fontSize: 12, lineWidth: 2, barWidth: 80,
+  palette: 'balanced', position: 'top-right',
+} as const;
+export interface ChartOptions {
+  bars: boolean;
+  points: boolean;
+  lines: boolean;
+  lineWidth: number;
+  barWidth: number;
+}
+export function barSpacing(xs: number[]): number {
+  const sorted = [...new Set(xs)].sort((a, b) => a - b);
+  const gaps = sorted.slice(1).map((x, i) => x - (sorted[i] ?? x)).filter((v) => v > 0);
+  return gaps.length ? Math.min(...gaps) : 1;
+}
+export function buildTraces(series: Series[], opts: ChartOptions, logX: boolean): Plotly.Data[] {
+  const data: Plotly.Data[] = [];
+  const spacing = barSpacing(series.flatMap((s) => s.xs));
+  for (const s of series) {
+    const order = s.xs.map((_, i) => i).sort((a, b) => (s.xs[a] ?? 0) - (s.xs[b] ?? 0));
+    if (opts.bars) data.push({ type: 'bar', name: s.name, legendgroup: s.name, x: s.xs, y: s.ys,
+      width: spacing * opts.barWidth / 100, marker: { color: s.color }, opacity: 0.55 });
+    if (opts.points || opts.lines) data.push({ type: 'scatter', name: s.name, legendgroup: s.name,
+      showlegend: !opts.bars, mode: opts.lines ? (opts.points ? 'lines+markers' : 'lines') : 'markers',
+      x: opts.lines ? order.map((i) => s.xs[i] ?? 0) : s.xs,
+      y: opts.lines ? order.map((i) => s.ys[i] ?? 0) : s.ys,
+      marker: { color: s.color, size: 7, opacity: 0.9 }, line: { color: s.color, width: opts.lineWidth } });
+    if (!s.fit?.ok || !s.xs.length) continue;
+    const lo = Math.min(...s.xs), hi = Math.max(...s.xs);
+    if (lo === hi) continue;
+    const fit = s.fit;
+    const x = Array.from({ length: 251 }, (_, i) => logX && lo > 0
+      ? 10 ** (Math.log10(lo) + (Math.log10(hi) - Math.log10(lo)) * i / 250)
+      : lo + (hi - lo) * i / 250);
+    data.push({ type: 'scatter', mode: 'lines', name: `${s.name} (ajuste)`, legendgroup: s.name,
+      showlegend: !opts.bars && !opts.points && !opts.lines, x, y: x.map((v) => fit.predict(v)),
+      line: { color: s.color, width: opts.lineWidth } });
+  }
+  return data;
+}

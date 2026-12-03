@@ -6,10 +6,10 @@ describe("leitura de dados", () => {
   it("lê CSV com ponto e vírgula e vírgula decimal sem configuração", () => {
     const txt = "a;b;c\n1;0,5;x\n2;1,5;y\n3;2,25;x\n";
     const o = detectOptions(txt);
-    expect(o).toEqual({ delimiter: ";", decimal: ",", header: true });
+    expect(o).toEqual({ delimiter: ";", decimal: ",", header: true, headerLines: 1 });
     const t = buildTable(txt, o);
-    expect(t.columns[1]!.values).toEqual([0.5, 1.5, 2.25]);
-    expect(t.columns[2]!.type).toBe("categorical");
+    expect(t.columns[1]?.values).toEqual([0.5, 1.5, 2.25]);
+    expect(t.columns[2]?.type).toBe("categorical");
   });
   it("funciona sem cabeçalho", () => {
     const txt = "1,2\n2,4\n3,6\n";
@@ -19,6 +19,21 @@ describe("leitura de dados", () => {
     expect(t.columns.map((c) => c.name)).toEqual(["Coluna 1", "Coluna 2"]);
     expect(t.rowCount).toBe(3);
   });
+  it("detecta cinco linhas de cabeçalho e usa a última para os nomes", () => {
+    const txt = "Relatório\nExperimento\nObservações\nUnidades\na;b\n1;2\n2;4\n3;6";
+    const o = detectOptions(txt);
+    expect(o.delimiter).toBe(";");
+    expect(o.headerLines).toBe(5);
+    const t = buildTable(txt, o);
+    expect(t.columns.map((c) => c.name)).toEqual(["a", "b"]);
+    expect(t.rowCount).toBe(3);
+  });
+  it("permite corrigir manualmente a quantidade de linhas de cabeçalho", () => {
+    const txt = "nota\na;b\n1;2\n2;4";
+    const t = buildTable(txt, { delimiter: ";", decimal: ".", header: true, headerLines: 2 });
+    expect(t.columns[0]?.values).toEqual([1, 2]);
+    expect(t.headerRow).toEqual(["a", "b"]);
+  });
   it("trata separador de milhar e faltantes", () => {
     expect(parseNumber("1.234,5", ",")).toBe(1234.5);
     expect(parseNumber("1,234.5", ".")).toBe(1234.5);
@@ -27,7 +42,7 @@ describe("leitura de dados", () => {
   });
   it("ignora coluna de numeração de linhas", () => {
     const t = buildTable(',x,y\n1,1,2\n2,2,3\n', detectOptions(',x,y\n1,1,2\n2,2,3\n'));
-    expect(t.columns[0]!.ignored).toBe(true);
+    expect(t.columns[0]?.ignored).toBe(true);
   });
 });
 

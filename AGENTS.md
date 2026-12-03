@@ -35,3 +35,5 @@ use the editor.
 - Plotly is loaded via dynamic import inside useEffect (src/components/analysis/PlotView.tsx). Why: it is browser-only and must not run during SSR.
 - Plot backgrounds, axes and typography resolve the global CSS theme tokens in the browser. Why: the chart must match the page theme without a separate color system.
 - Non-linear fits use Levenberg–Marquardt and must return ok:false instead of a bad result when not converged or R² < 0.
+- Chart trace composition and presentation defaults live in browser-safe src/lib/chart-options.ts; PlotView resolves semantic palette tokens and renders them. Why: combine bars, points, connecting lines and fits without duplicating display rules.
+- Multi-row headers use the last skipped row for column labels, with heuristic detection and an editable count. Why: support generic files while allowing correction of ambiguous metadata.

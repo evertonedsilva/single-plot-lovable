@@ -1,6 +1,6 @@
 import { isMissing, type ParsedTable } from "./table-parse";
 
-export const PALETTE = ["#1f6f78", "#d1603d", "#6a4c93", "#e0a526", "#3a7d44", "#b8336a", "#2e5c8a", "#8c6d46", "#5aa9a3", "#7a7a7a"];
+
 
 export interface GroupData {
   name: string;
