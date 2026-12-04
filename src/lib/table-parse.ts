@@ -135,7 +135,7 @@ export function detectHeaderLines(rows: string[][], decimal: DecimalSep): number
   const { mode } = consistency(rows);
   const sample = rows.slice(0, 300);
   const numericColumns = Array.from({ length: mode }, (_, j) => j).filter((j) => {
-    const cells = sample.slice(-Math.max(3, Math.ceil(sample.length / 2))).map((r) => r[j]).filter((c) => !isMissing(c));
+    const cells = sample.filter((r) => r.length === mode && r.some((c) => parseNumber(c, decimal) !== null)).slice(-30).map((r) => r[j]).filter((c) => !isMissing(c));
     return cells.length > 0 && cells.filter((c) => parseNumber(c, decimal) !== null).length / cells.length >= 0.8;
   });
   if (!numericColumns.length) return detectHeader(rows, decimal) ? 1 : 0;

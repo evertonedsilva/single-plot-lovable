@@ -8,7 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { buildTable, detectOptions, groupCandidates, type DecimalSep, type Delimiter, type ParseOptions } from "@/lib/table-parse";
 import { fitModel, type ModelKind } from "@/lib/regression";
-import { buildPlotData, PALETTE } from "@/lib/plot-data";
+import { buildPlotData } from "@/lib/plot-data";
+import { DEFAULT_CHART, PALETTES } from "@/lib/chart-options";
 import { SAMPLE_DATA } from "@/lib/sample-data";
 import { PlotView, type PlotHandle, type Series } from "@/components/analysis/PlotView";
 
@@ -146,7 +147,7 @@ function Index() {
     () =>
       plot?.groups.map((g, i) => ({
         ...g,
-        color: PALETTE[i % PALETTE.length] ?? "var(--chart-1)",
+        color: PALETTES.balanced[i % PALETTES.balanced.length] ?? "--chart-2",
         fit: fitModel(model, g.xs, g.ys, degree),
       })) ?? [],
     [plot, model, degree],
@@ -280,7 +281,7 @@ function Index() {
                       </SelectContent>
                     </Select>
                   </Field>
-                  <div className="pb-2"><Toggle id="hdr" label="Primeira linha é cabeçalho" checked={opts.header} onChange={(v) => changeOpts({ header: v })} /></div>
+                  <div className="pb-2"><Toggle id="hdr" label="Primeira linha é cabeçalho" checked={opts.header} onChange={(v) => changeOpts({ header: v, headerLines: v ? 1 : 0 })} /></div>
                 </div>
               </div>
             </details>
@@ -303,7 +304,7 @@ function Index() {
               {totalPoints === 0 ? (
                 <ErrorBox>Nenhum ponto válido para essas colunas.</ErrorBox>
               ) : (
-                <PlotView ref={plotRef} series={series} xLabel={colName(xIdx)} yLabel={colName(yIdx)} logX={logX} logY={logY} lines={lines} showResiduals={residuals && model !== "none"} />
+                <PlotView {...DEFAULT_CHART} title="" showFit={false} ref={plotRef} series={series} xLabel={colName(xIdx)} yLabel={colName(yIdx)} logX={logX} logY={logY} lines={lines} showResiduals={residuals && model !== "none"} />
               )}
             </div>
             <div className="flex flex-wrap gap-x-5 gap-y-1 py-3 text-xs text-muted-foreground">
@@ -387,7 +388,7 @@ function Index() {
                       <tr key={s.name} className="border-t border-border align-top">
                         {series.length > 1 && (
                           <td className="whitespace-nowrap px-5 py-2">
-                            <span className="mr-2 inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: s.color }} />
+                            <span className="mr-2 inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: `var(${s.color})` }} />
                             {s.name}
                           </td>
                         )}

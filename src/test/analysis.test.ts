@@ -34,6 +34,14 @@ describe("leitura de dados", () => {
     expect(t.columns[0]?.values).toEqual([1, 2]);
     expect(t.headerRow).toEqual(["a", "b"]);
   });
+  it("desmarcar cabeçalho inclui a primeira linha como dado", () => {
+    const txt = "a;b\n1;2\n2;4\n3;6\n4;8";
+    const options = { ...detectOptions(txt), header: false, headerLines: 0 };
+    const t = buildTable(txt, options);
+    expect(t.headerRow).toBeNull();
+    expect(t.dataRows[0]).toEqual(["a", "b"]);
+    expect(t.rowCount).toBe(5);
+  });
   it("trata separador de milhar e faltantes", () => {
     expect(parseNumber("1.234,5", ",")).toBe(1234.5);
     expect(parseNumber("1,234.5", ".")).toBe(1234.5);
