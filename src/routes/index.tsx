@@ -5,12 +5,13 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { buildTable, detectOptions, groupCandidates, type DecimalSep, type Delimiter, type ParseOptions } from "@/lib/table-parse";
 import { fitModel, type ModelKind } from "@/lib/regression";
 import { buildPlotData } from "@/lib/plot-data";
-import { DEFAULT_CHART, FONTS, PALETTES, type FitPosition } from "@/lib/chart-options";
+import { COLOR_PRESETS, DEFAULT_CHART, FONTS, PALETTES, type ElementColors, type FitPosition } from "@/lib/chart-options";
 import { SAMPLE_DATA } from "@/lib/sample-data";
 import { formatR2, localizeDecimal, type Decimal } from "@/lib/number-format";
 import { PlotView, type PlotHandle, type Series } from "@/components/analysis/PlotView";
@@ -80,6 +81,7 @@ function Index() {
   const [font, setFont] = useState<keyof typeof FONTS>(DEFAULT_CHART.font);
   const [fontSize, setFontSize] = useState<number>(DEFAULT_CHART.fontSize);
   const [palette, setPalette] = useState<keyof typeof PALETTES>(DEFAULT_CHART.palette);
+  const [elementColors, setElementColors] = useState<ElementColors>({});
   const [lineWidth, setLineWidth] = useState<number>(DEFAULT_CHART.lineWidth);
   const [barWidth, setBarWidth] = useState<number>(DEFAULT_CHART.barWidth);
   const [showFit, setShowFit] = useState<boolean>(DEFAULT_CHART.showFit);
@@ -252,6 +254,7 @@ function Index() {
                     <PlotView ref={plotRef} series={series} xLabel={xLabel} yLabel={yLabel} title={title}
                       logX={logX} logY={logY} bars={bars} points={points} lines={lines}
                       lineWidth={lineWidth} barWidth={barWidth} font={font} fontSize={fontSize}
+                      {...(groupIdx === null ? { colors: elementColors } : {})}
                       showFit={showFit && model !== "none"} position={position} decimal={decimal} />
                   )}
                 </div>
@@ -349,6 +352,19 @@ function Index() {
                 <NumSelect label="Font" value={font} options={FONT_OPTIONS} onChange={(v) => setFont(v as keyof typeof FONTS)} />
                 <NumSelect label="Font size" value={String(fontSize)} options={range(8, 20).map((n) => ({ v: String(n), label: String(n) }))} onChange={(v) => setFontSize(Number(v))} />
                 <NumSelect label="Palette" value={palette} options={PALETTE_OPTIONS} onChange={(v) => setPalette(v as keyof typeof PALETTES)} />
+                <div className="space-y-1.5 sm:col-span-3">
+                  <Label className="text-xs text-muted-foreground">Color:</Label>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    {([["dots", "Dots"], ["bars", "Bars"], ["lines", "Link"], ["curve", "Curve"]] as const).map(([key, label]) => (
+                      <ColorPicker key={key} label={label} value={elementColors[key]} disabled={groupIdx !== null}
+                        onChange={(hex) => setElementColors((c) => {
+                          const { [key]: _removed, ...rest } = c;
+                          return hex ? { ...rest, [key]: hex } : rest;
+                        })} />
+                    ))}
+                  </div>
+                  {groupIdx !== null && <p className="text-xs text-muted-foreground">Colors follow the palette when Split by is on.</p>}
+                </div>
                 <NumSelect label="Line width" value={String(lineWidth)} options={range(1, 5).map((n) => ({ v: String(n), label: `${n} px` }))} onChange={(v) => setLineWidth(Number(v))} />
                 <NumSelect label="Bar width" value={String(barWidth)} options={[10, 20, 40, 60, 80, 100].map((n) => ({ v: String(n), label: `${n}%` }))} onChange={(v) => setBarWidth(Number(v))} />
                 <NumSelect label="Graphic Language" value={decimal} options={[{ v: ".", label: "English" }, { v: ",", label: "Portuguese" }]} onChange={(v) => setDecimal(v as Decimal)} />
@@ -505,6 +521,38 @@ function Check({ id, label, icon, checked, onChange }: { id: string; label: stri
       <Checkbox id={id} checked={checked} onCheckedChange={(v) => onChange(v === true)} />
       <Label htmlFor={id} className="flex cursor-pointer items-center gap-1.5 text-sm font-normal">{icon}{label}</Label>
     </div>
+  );
+}
+
+const RAINBOW = "linear-gradient(90deg, #D55E00, #E69F00, #009E73, #0072B2, #CC79A7)";
+
+function ColorPicker({ label, value, disabled, onChange }: { label: string; value: string | undefined; disabled: boolean; onChange: (hex: string | null) => void }) {
+  const [open, setOpen] = useState(false);
+  const current = COLOR_PRESETS.find((c) => c.hex === value);
+  return (
+    <Field label={label}>
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger asChild>
+          <button type="button" disabled={disabled} aria-label={`${label}: ${current?.name ?? "Palette"}`}
+            className="flex h-9 w-full items-center gap-2 rounded-md border border-input bg-card p-1 pr-2 disabled:opacity-50">
+            <span className="h-full flex-1 rounded-sm" style={value ? { backgroundColor: value } : { background: RAINBOW }} />
+            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent className="w-[var(--radix-popover-trigger-width)] min-w-28 p-2" align="start">
+          <div className="flex flex-col gap-1.5">
+            <button type="button" title="Palette" aria-label={`${label}: Palette`} aria-pressed={!value}
+              onClick={() => { onChange(null); setOpen(false); }} style={{ background: RAINBOW }}
+              className={`h-6 w-full rounded-md border-2 ${!value ? "border-foreground ring-2 ring-primary" : "border-card"}`} />
+            {COLOR_PRESETS.map((c) => (
+              <button key={c.hex} type="button" title={c.name} aria-label={`${label}: ${c.name}`} aria-pressed={value === c.hex}
+                onClick={() => { onChange(c.hex); setOpen(false); }} style={{ backgroundColor: c.hex }}
+                className={`h-6 w-full rounded-md border-2 ${value === c.hex ? "border-foreground ring-2 ring-primary" : "border-card"}`} />
+            ))}
+          </div>
+        </PopoverContent>
+      </Popover>
+    </Field>
   );
 }
 

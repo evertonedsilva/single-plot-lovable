@@ -33,12 +33,31 @@ export const DEFAULT_CHART = {
   font: 'arial', fontSize: 12, lineWidth: 2, barWidth: 80,
   palette: 'balanced', position: 'top-right',
 } as const;
+// Preset colors (color-blind friendly, Okabe-Ito based) for the per-element options.
+export const COLOR_PRESETS = [
+  { name: 'Blue', hex: '#0072B2' },
+  { name: 'Orange', hex: '#E69F00' },
+  { name: 'Green', hex: '#009E73' },
+  { name: 'Red', hex: '#D55E00' },
+  { name: 'Purple', hex: '#CC79A7' },
+  { name: 'Sky', hex: '#56B4E9' },
+  { name: 'Gray', hex: '#7F7F7F' },
+  { name: 'Black', hex: '#1A1A1A' },
+] as const;
+// Optional fixed colors per element; an unset element follows the palette.
+export interface ElementColors {
+  bars?: string;
+  dots?: string;
+  lines?: string;
+  curve?: string;
+}
 export interface ChartOptions {
   bars: boolean;
   points: boolean;
   lines: boolean;
   lineWidth: number;
   barWidth: number;
+  colors?: ElementColors;
 }
 export function barSpacing(xs: number[]): number {
   const sorted = [...new Set(xs)].sort((a, b) => a - b);
@@ -48,15 +67,17 @@ export function barSpacing(xs: number[]): number {
 export function buildTraces(series: Series[], opts: ChartOptions, logX: boolean): Plotly.Data[] {
   const data: Plotly.Data[] = [];
   const spacing = barSpacing(series.flatMap((s) => s.xs));
+  const c = opts.colors;
   for (const s of series) {
     const order = s.xs.map((_, i) => i).sort((a, b) => (s.xs[a] ?? 0) - (s.xs[b] ?? 0));
     if (opts.bars) data.push({ type: 'bar', name: s.name, legendgroup: s.name, x: s.xs, y: s.ys,
-      width: spacing * opts.barWidth / 100, marker: { color: s.color }, opacity: 0.55 });
+      width: spacing * opts.barWidth / 100, marker: { color: c?.bars ?? s.color }, opacity: 0.55 });
     if (opts.points || opts.lines) data.push({ type: 'scatter', name: s.name, legendgroup: s.name,
       showlegend: !opts.bars, mode: opts.lines ? (opts.points ? 'lines+markers' : 'lines') : 'markers',
       x: opts.lines ? order.map((i) => s.xs[i] ?? 0) : s.xs,
       y: opts.lines ? order.map((i) => s.ys[i] ?? 0) : s.ys,
-      marker: { color: s.color, size: 7, opacity: 0.9 }, line: { color: s.color, width: opts.lineWidth } });
+      marker: { color: c?.dots ?? s.color, size: 7, opacity: 0.9 },
+      line: { color: c?.lines ?? s.color, width: opts.lineWidth } });
     if (!s.fit?.ok || !s.xs.length) continue;
     const lo = Math.min(...s.xs), hi = Math.max(...s.xs);
     if (lo === hi) continue;
@@ -66,7 +87,7 @@ export function buildTraces(series: Series[], opts: ChartOptions, logX: boolean)
       : lo + (hi - lo) * i / 250);
     data.push({ type: 'scatter', mode: 'lines', name: `${s.name} (fit)`, legendgroup: s.name,
       showlegend: !opts.bars && !opts.points && !opts.lines, x, y: x.map((v) => fit.predict(v)),
-      line: { color: s.color, width: opts.lineWidth } });
+      line: { color: c?.curve ?? s.color, width: opts.lineWidth } });
   }
   return data;
 }
