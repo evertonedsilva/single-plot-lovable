@@ -1,5 +1,6 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { buildTraces, FONTS, POSITIONS, type ChartOptions, type FitPosition, type Series } from '@/lib/chart-options';
+import { formatR2, localizeDecimal, type Decimal } from '@/lib/number-format';
 export type { Series } from '@/lib/chart-options';
 export interface PlotHandle { downloadPng: () => void }
 interface Props extends ChartOptions {
@@ -13,6 +14,7 @@ interface Props extends ChartOptions {
   position: FitPosition;
   font: keyof typeof FONTS;
   fontSize: number;
+  decimal: Decimal;
 }
 type PlotlyModule = typeof import('plotly.js-dist-min');
 function themeColor(token: string): string {
@@ -54,7 +56,7 @@ export const PlotView = forwardRef<PlotHandle, Props>(function PlotView(props, r
       const annotations: Partial<Plotly.Annotation>[] = props.showFit && fits.length ? [{
         ...POSITIONS[props.position], xref: 'paper', yref: 'paper', showarrow: false,
         align: POSITIONS[props.position].xanchor === 'center' ? 'center' : POSITIONS[props.position].xanchor,
-        text: fits.map((s) => s.fit?.ok ? `${series.length > 1 ? `${escape(s.name)}: ` : ''}${escape(s.fit.equation)}<br>R² = ${s.fit.r2.toFixed(4).replace('.', ',')}` : '').join('<br><br>'),
+        text: fits.map((s) => s.fit?.ok ? `${series.length > 1 ? `${escape(s.name)}: ` : ''}${escape(localizeDecimal(s.fit.equation, props.decimal))}<br>R² = ${formatR2(s.fit.r2, props.decimal)}` : '').join('<br><br>'),
         bgcolor: themeColor('--card'), bordercolor: grid, borderwidth: 1, borderpad: 6,
         font: { family: FONTS[props.font], size: props.fontSize, color: themeColor('--foreground') },
       }] : [];
@@ -65,7 +67,8 @@ export const PlotView = forwardRef<PlotHandle, Props>(function PlotView(props, r
         xaxis: axis(props.xLabel, props.logX), yaxis: axis(props.yLabel, props.logY),
         barmode: 'overlay', showlegend: series.length > 1, legend: { orientation: 'h', y: -0.22 },
         hovermode: 'closest', dragmode: 'zoom', annotations,
-      }, { responsive: true, displaylogo: false, locale: 'pt-BR',
+        separators: props.decimal === ',' ? ',.' : '.,',
+      }, { responsive: true, displaylogo: false, locale: 'en',
         toImageButtonOptions: { format: 'png', filename: 'single-plot', width: 1200, height: 800 },
         modeBarButtonsToRemove: ['lasso2d', 'select2d'] });
     })().catch(() => { if (!cancelled) setError(true); });
@@ -78,7 +81,7 @@ export const PlotView = forwardRef<PlotHandle, Props>(function PlotView(props, r
     observer.observe(el);
     return () => { observer.disconnect(); if (plotly.current) plotly.current.purge(el); };
   }, []);
-  return <div className="min-w-0">{error && <p role="alert" className="text-sm text-destructive">Não foi possível exibir o gráfico. Recarregue a página.</p>}
-    <div ref={mainRef} className="h-[340px] w-full sm:h-[360px]" aria-label="Gráfico" />
+  return <div className="min-w-0">{error && <p role="alert" className="text-sm text-destructive">Could not display the plot. Reload the page.</p>}
+    <div ref={mainRef} className="h-[340px] w-full sm:h-[360px]" aria-label="Plot" />
   </div>;
 });

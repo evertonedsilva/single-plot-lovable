@@ -16,7 +16,7 @@ describe("leitura de dados", () => {
     const o = detectOptions(txt);
     expect(o.header).toBe(false);
     const t = buildTable(txt, o);
-    expect(t.columns.map((c) => c.name)).toEqual(["Coluna 1", "Coluna 2"]);
+    expect(t.columns.map((c) => c.name)).toEqual(["Column 1", "Column 2"]);
     expect(t.rowCount).toBe(3);
   });
   it("detecta cinco linhas de cabeçalho e usa a última para os nomes", () => {

@@ -1,68 +1,95 @@
-# Scatter And Sprout
+# single-plot-lovable
 
-Crie um aplicativo web para análise simples de dados tabulares. Ele é genérico, para qualquer área (biologia, química, farmacêutica, alimentos, processos industriais), então não deve assumir nomes de colunas nem o tema dos dados. Interface em português do Brasil. Todo o processamento acontece no navegador, sem backend e sem enviar os dados a nenhum servidor.
+**A simple, easy-to-use web app for plotting tabular data and fitting curves. It runs entirely in your browser — your data is never sent to any server.**
 
-FLUXO
-1. O usuário carrega um arquivo (.csv, .txt, .tsv) por clique ou arrastando, ou cola os dados em uma caixa de texto.
-2. O app detecta automaticamente o formato e mostra uma prévia da tabela (primeiras 10 linhas).
-3. O usuário escolhe as colunas do eixo X e do eixo Y.
-4. O app plota os dados e, se o usuário quiser, ajusta uma regressão.
+Load a CSV file (or paste data straight from a spreadsheet), pick the columns
+and fit a regression in a few clicks. No installation, no account, no setup.
+It is generic, so it works with data from any field: biology, chemistry,
+pharmaceutics, food science, industrial processes.
 
-LEITURA DOS DADOS (detecção automática, com opção de o usuário corrigir)
-- Separador de colunas: vírgula, ponto e vírgula, tabulação ou espaço.
-- Separador decimal: ponto ou vírgula (ex.: 1,5 e 1.5 devem ser lidos como o mesmo número). Tratar também separador de milhar.
-- Cabeçalho: detectar se a primeira linha é cabeçalho (texto em colunas que depois são numéricas). Se não houver, nomear as colunas como "Coluna 1", "Coluna 2" etc.
-- Tipo de cada coluna: numérica, categórica ou vazia. Ignorar colunas vazias ou que sejam só numeração de linhas (como "rownames" ou "Unnamed: 0").
-- Valores faltantes ("", NA, NaN, -, null) devem ser ignorados no gráfico, sem quebrar o app.
-- Mostrar na prévia o que foi detectado (separador, decimal, cabeçalho) com controles para o usuário alterar manualmente se a detecção errar.
-- Mostrar mensagens claras de erro (arquivo vazio, nenhuma coluna numérica etc.).
+🔗 **Try it:** https://scatter-and-sprout.lovable.app
 
-GRÁFICO
-- Seletores de coluna X e coluna Y (apenas colunas numéricas).
-- Gráfico de dispersão, com opção de ligar os pontos por linhas (alternável).
-- Seletor opcional "Agrupar por", listando colunas categóricas ou com poucos valores distintos. Cada grupo vira uma série com cor própria e legenda. Sem seleção, uma única série.
-- Escala linear ou logarítmica, separada para X e Y.
-- Rótulos dos eixos com o nome das colunas, tooltip ao passar o mouse e zoom simples.
-- Botão para baixar o gráfico como imagem PNG.
+## Privacy
 
-REGRESSÃO
-- Seletor de modelo: nenhum, linear, polinomial (grau de 2 a 6 escolhido pelo usuário), exponencial (y = a·e^(bx)), potência (y = a·x^b) e logística (curva em S, 4 parâmetros).
-- Mostrar a curva ajustada sobre os pontos, a equação com os parâmetros, o R² e o número de pontos usados.
-- Se houver agrupamento, ajustar uma curva por grupo, com a mesma cor do grupo, e mostrar os resultados em uma tabela.
-- Para os modelos não lineares, usar um algoritmo de ajuste (por exemplo Levenberg-Marquardt) com chutes iniciais automáticos. Se o ajuste não convergir, avisar o usuário em vez de mostrar um resultado errado.
-- Em escala log, ignorar pontos com valor zero ou negativo e avisar quantos foram ignorados.
-- Opção de mostrar um gráfico de resíduos.
+All processing happens in your browser. Your data **never leaves your device**
+and is not uploaded anywhere. The app's own fonts are bundled with it, so it
+does not load them from an external font service.
 
-DESIGN E TECNOLOGIA
-- React com TypeScript, Tailwind e um componente de gráficos como Recharts ou Plotly. Usar PapaParse para a leitura de CSV.
-- Layout limpo e responsivo: painel de configuração à esquerda (arquivo, colunas, agrupamento, escala, modelo) e gráfico à direita; no celular, empilhados.
-- Incluir um botão "Carregar dados de exemplo" com uma tabela pequena embutida no código.
+## Features
 
-CRITÉRIOS DE ACEITE
-- Um CSV com ponto e vírgula e vírgula decimal deve ser lido corretamente, sem configuração manual.
-- Um arquivo com uma coluna de grupos (por exemplo, identificador de indivíduo) e uma de tempo e outra de concentração deve gerar uma curva por grupo.
-- Um arquivo sem cabeçalho deve funcionar.
-- Nenhum nome de coluna ou dataset específico pode estar escrito fixo no código.
+**Reading data**
+- `.csv`, `.tsv` and `.txt` files (click or drag and drop), or pasted data
+- Automatic detection of the column separator (comma, semicolon, tab or
+  space), the decimal separator (`1.5` or `1,5`) and the header, including
+  multi-row headers — everything can be corrected manually
+- Understands thousands separators (`1.234,5`) and ignores missing values
+  (`NA`, `NaN`, `-`, `#N/A`, empty cells…)
+- Ignores empty columns and row-number columns
 
-This project was built with [Lovable](https://lovable.dev).
+**Plot**
+- Points, lines connecting the points, and bars (can be combined)
+- Group by a categorical column, with one color per group
+- Linear or logarithmic scale on each axis
+- Zoom, hover tooltips, editable title and axis names
+- Adjustable fonts (Arial, Times New Roman, Georgia, Inter, IBM Plex Mono),
+  color palettes and line widths
+- Number format for the plot and the fit results: decimal point (English) or
+  decimal comma (Portuguese)
+- PNG export
 
-**Live app**: https://scatter-and-sprout.lovable.app
+**Curve fitting**
 
-## Build with Lovable
+| Model | Equation |
+|---|---|
+| Linear | y = a·x + b |
+| Polynomial (degree 2 to 6) | y = a₀ + a₁x + … + aₙxⁿ |
+| Exponential | y = a·e^(b·x) |
+| Power | y = a·x^b |
+| Logistic (4 parameters) | y = A + (B − A) / (1 + e^(−k(x − x₀))) |
 
-Continue developing this project in the [Lovable editor](https://lovable.dev/projects/63c42cd5-39a2-50ee-a224-90a7a3d623e4).
+- Shows the equation, R² and the number of points used, also per group
+- Non-linear models are fitted with the Levenberg–Marquardt algorithm,
+  with automatic initial guesses
+- If a fit does not converge, the app **warns you instead of showing a wrong
+  result**
 
-- **Ship faster**: describe what you want to build and Lovable handles the code.
-- **Stay in sync**: every change made in Lovable is committed straight to this repository.
-- **Full ownership**: this code is yours. Push to `main` on GitHub and your changes sync back into Lovable, ready for your next prompt.
+## How to use
 
-## Development
+1. Click **Upload**, drag a file into the **Drag here** area, or use
+   **Paste** to paste data from a spreadsheet. To try it out, click
+   **Example**.
+2. Choose the **X** and **Y** columns.
+3. Turn **Bars**, **Dots** and **Link Dots** on or off, and use
+   **Select Curve** to choose a regression model.
+4. Fine-tune the rest under **Advanced**:
+   - **Read:** how the file is read (delimiter, decimal separator, header rows)
+   - **Labels:** plot title and axis names
+   - **Scales:** logarithmic axes and grouping
+   - **Style:** font, size, palette, line and bar width, and number format
+     (**Graphic Language**)
+5. Click **PNG** to download the plot. The **Data** box at the bottom shows
+   the table that was read.
 
-Prefer working locally? You need Node.js and npm — [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating).
+## For developers
 
-```sh
-git clone <this-repository-url>
-cd <repository-name>
-npm i
-npm run dev
+Built with TypeScript, React, TanStack Start, Vite, Tailwind CSS and Plotly.
+
+Requirements: [Node.js](https://nodejs.org) 20 or newer.
+
+```bash
+npm install      # install dependencies
+npm run dev      # open at http://localhost:8080
+npm test         # run the tests
+npm run build    # create the production build
 ```
+
+The core logic lives in `src/lib/`, separate from the UI:
+- `table-parse.ts` — reading data and detecting its format
+- `regression.ts` — models and curve fitting
+
+This project was created with [Lovable](https://lovable.dev) and stays in sync
+with it.
+
+## License
+
+[MIT](LICENSE) © 2026 Everton Silva

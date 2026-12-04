@@ -156,21 +156,21 @@ const INDEX_NAME = /^(rownames|row\.names|row_names|unnamed:?\s*\d*|\.\.\.\d+)$/
 
 export function buildTable(text: string, options: ParseOptions): ParsedTable {
   const empty: ParsedTable = { options, columns: [], rowCount: 0, headerRow: null, dataRows: [], error: null };
-  if (!text.trim()) return { ...empty, error: "O arquivo ou texto está vazio." };
+  if (!text.trim()) return { ...empty, error: "The file or text is empty." };
   const rows = splitRows(text, options.delimiter);
-  if (rows.length === 0) return { ...empty, error: "Nenhuma linha de dados encontrada." };
+  if (rows.length === 0) return { ...empty, error: "No data rows found." };
   const width = Math.max(...rows.map((r) => r.length));
   const padded = rows.map((r) => Array.from({ length: width }, (_, j) => r[j] ?? ""));
   const count = Math.min(rows.length, Math.max(0, Math.floor(options.headerLines ?? (options.header ? 1 : 0))));
   const headerRow = count > 0 ? (padded[count - 1] ?? null) : null;
   const dataRows = padded.slice(count);
-  if (dataRows.length === 0) return { ...empty, headerRow, error: "Há apenas o cabeçalho, sem linhas de dados." };
+  if (dataRows.length === 0) return { ...empty, headerRow, error: "Only the header was found, with no data rows." };
 
   const used = new Map<string, number>();
   const columns: Column[] = [];
   for (let j = 0; j < width; j++) {
     const headerName = headerRow ? (headerRow[j] ?? "").trim() : "";
-    let name = headerName || `Coluna ${j + 1}`;
+    let name = headerName || `Column ${j + 1}`;
     const seen = used.get(name) ?? 0;
     used.set(name, seen + 1);
     if (seen > 0) name = `${name} (${seen + 1})`;
@@ -183,7 +183,7 @@ export function buildTable(text: string, options: ParseOptions): ParsedTable {
     const distinct = new Set(present).size;
     let ignoreReason: string | null = null;
     if (type === "empty") ignoreReason = "coluna vazia";
-    else if (headerRow && (headerName === "" || INDEX_NAME.test(headerName))) ignoreReason = "numeração de linhas";
+    else if (headerRow && (headerName === "" || INDEX_NAME.test(headerName))) ignoreReason = "row numbers";
     columns.push({
       index: j,
       name,
@@ -197,7 +197,7 @@ export function buildTable(text: string, options: ParseOptions): ParsedTable {
   }
   const result: ParsedTable = { options, columns, rowCount: dataRows.length, headerRow, dataRows, error: null };
   if (!columns.some((c) => !c.ignored && c.type === "numeric"))
-    result.error = "Nenhuma coluna numérica encontrada. Verifique o separador de colunas e o separador decimal.";
+    result.error = "No numeric column found. Check the column delimiter and the decimal separator.";
   return result;
 }
 

@@ -8,10 +8,11 @@ export interface Series {
   fit: FitResult | null;
 }
 export const FONTS = {
-  default: 'Plus Jakarta Sans, system-ui, sans-serif',
-  classic: 'Georgia, Times New Roman, serif',
-  corporate: 'Arial, Helvetica, sans-serif',
-  technical: 'IBM Plex Mono, Courier New, monospace',
+  arial: 'Arial, Helvetica, sans-serif',
+  times: 'Times New Roman, Times, serif',
+  georgia: 'Georgia, serif',
+  inter: 'Inter, system-ui, sans-serif',
+  mono: 'IBM Plex Mono, Courier New, monospace',
 };
 export const POSITIONS = {
   'top-right': { x: 0.98, y: 0.98, xanchor: 'right', yanchor: 'top' },
@@ -29,7 +30,7 @@ export const PALETTES = {
 };
 export const DEFAULT_CHART = {
   bars: false, points: true, lines: false, showFit: true,
-  font: 'default', fontSize: 12, lineWidth: 2, barWidth: 80,
+  font: 'arial', fontSize: 12, lineWidth: 2, barWidth: 80,
   palette: 'balanced', position: 'top-right',
 } as const;
 export interface ChartOptions {
@@ -63,7 +64,7 @@ export function buildTraces(series: Series[], opts: ChartOptions, logX: boolean)
     const x = Array.from({ length: 251 }, (_, i) => logX && lo > 0
       ? 10 ** (Math.log10(lo) + (Math.log10(hi) - Math.log10(lo)) * i / 250)
       : lo + (hi - lo) * i / 250);
-    data.push({ type: 'scatter', mode: 'lines', name: `${s.name} (ajuste)`, legendgroup: s.name,
+    data.push({ type: 'scatter', mode: 'lines', name: `${s.name} (fit)`, legendgroup: s.name,
       showlegend: !opts.bars && !opts.points && !opts.lines, x, y: x.map((v) => fit.predict(v)),
       line: { color: s.color, width: opts.lineWidth } });
   }

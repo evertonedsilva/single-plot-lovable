@@ -44,7 +44,7 @@ export function fmt(v: number): string {
     const [m, e] = v.toExponential(3).split("e");
     return `${Number(m)}×10^${Number(e)}`;
   }
-  return String(Number(v.toPrecision(4))).replace(".", ",");
+  return String(Number(v.toPrecision(4)));
 }
 
 const signed = (v: number) => (v < 0 ? ` − ${fmt(-v)}` : ` + ${fmt(v)}`);
@@ -72,7 +72,7 @@ function binom(n: number, k: number): number {
 
 function polyFit(xs: number[], ys: number[], deg: number): FitResult {
   const n = xs.length;
-  if (n <= deg) return { ok: false, reason: `São necessários ao menos ${deg + 1} pontos.`, n };
+  if (n <= deg) return { ok: false, reason: `At least ${deg + 1} points are required.`, n };
   const m = xs.reduce((a, b) => a + b, 0) / n;
   const s = Math.sqrt(xs.reduce((a, x) => a + (x - m) ** 2, 0) / n) || 1;
   const k = deg + 1;
@@ -87,7 +87,7 @@ function polyFit(xs: number[], ys: number[], deg: number): FitResult {
     }
   });
   const c = solveLinear(A, b);
-  if (!c) return { ok: false, reason: "Sistema singular: valores de X insuficientes para esse grau.", n };
+  if (!c) return { ok: false, reason: "Singular system: not enough distinct X values for this degree.", n };
   const predict = (x: number) => {
     const t = (x - m) / s;
     return c.reduce((acc, ci, p) => acc + ci * t ** p, 0);
@@ -183,12 +183,12 @@ function nonlinear(
     const r = levenbergMarquardt(f, xs, ys, s);
     if (r.converged && r.p.every(Number.isFinite) && (!best || r.sse < best.sse)) best = r;
   }
-  if (!best) return { ok: false, reason: "O ajuste não convergiu. Tente outro modelo ou verifique os dados.", n };
+  if (!best) return { ok: false, reason: "The fit did not converge. Try another model or check the data.", n };
   const p = best.p;
   const predict = (x: number) => f(x, p);
   const r2 = rSquared(xs, ys, predict);
   if (!Number.isFinite(r2) || r2 < 0)
-    return { ok: false, reason: "O ajuste não convergiu para uma solução válida (R² negativo).", n };
+    return { ok: false, reason: "The fit did not converge to a valid solution (negative R²).", n };
   return { ok: true, params: p, predict, equation: eq(p), r2, n, note };
 }
 
@@ -196,11 +196,11 @@ export function fitModel(kind: ModelKind, xIn: number[], yIn: number[], degree =
   if (kind === "none") return null;
   let xs = xIn;
   let ys = yIn;
-  if (xs.length < 2) return { ok: false, reason: "Pontos insuficientes.", n: xs.length };
+  if (xs.length < 2) return { ok: false, reason: "Not enough points.", n: xs.length };
 
   if (kind === "linear") {
     const r = linearFit(xs, ys);
-    if (!r) return { ok: false, reason: "Todos os valores de X são iguais.", n: xs.length };
+    if (!r) return { ok: false, reason: "All X values are equal.", n: xs.length };
     const [a, b] = r;
     const predict = (x: number) => a + b * x;
     return { ok: true, params: [a, b], predict, equation: `y = ${fmt(b)}·x${signed(a)}`, r2: rSquared(xs, ys, predict), n: xs.length, note: null };
@@ -219,7 +219,7 @@ export function fitModel(kind: ModelKind, xIn: number[], yIn: number[], degree =
     const dropped = xs.length - keep.length;
     xs = keep.map((i) => xIn[i]!);
     ys = keep.map((i) => yIn[i]!);
-    if (xs.length < 2) return { ok: false, reason: "O modelo potência precisa de valores de X positivos.", n: xs.length };
+    if (xs.length < 2) return { ok: false, reason: "The power model needs positive X values.", n: xs.length };
     const pos = keep.filter((i) => yIn[i]! > 0);
     const lf = pos.length >= 2 ? linearFit(pos.map((i) => Math.log(xIn[i]!)), pos.map((i) => Math.log(yIn[i]!))) : null;
     const starts = lf ? [[Math.exp(lf[0]), lf[1]], [1, 1]] : [[1, 1]];
@@ -229,11 +229,11 @@ export function fitModel(kind: ModelKind, xIn: number[], yIn: number[], degree =
       ys,
       starts,
       (p) => `y = ${fmt(p[0]!)}·x^${fmt(p[1]!)}`,
-      dropped ? `${dropped} ponto(s) com X ≤ 0 ignorado(s)` : null,
+      dropped ? `${dropped} point(s) with X ≤ 0 ignored` : null,
     );
   }
   // 4-parameter logistic: y = A + (B − A) / (1 + e^(−k(x − x0)))
-  if (xs.length < 4) return { ok: false, reason: "O modelo logístico precisa de ao menos 4 pontos.", n: xs.length };
+  if (xs.length < 4) return { ok: false, reason: "The logistic model needs at least 4 points.", n: xs.length };
   const sorted = xs.map((x, i) => [x, ys[i]!] as const).sort((a, b) => a[0] - b[0]);
   const minX = sorted[0]![0];
   const maxX = sorted[sorted.length - 1]![0];
