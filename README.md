@@ -39,7 +39,7 @@ does not load them from an external font service.
   color palettes and line widths
 - Number format for the plot and the fit results: decimal point (English) or
   decimal comma (Portuguese)
-- PNG export
+- PNG and SVG export (SVG is vector, ideal for papers and slides)
 
 **Curve fitting**
 
@@ -71,7 +71,7 @@ does not load them from an external font service.
    - **Scales:** logarithmic axes and grouping
    - **Style:** font, size, palette, line and bar width, and number format
      (**Graphic Language**)
-5. Click **PNG** to download the plot. The **Data** box at the bottom shows
+5. Click **PNG** or **SVG** to download the plot. The **Data** box at the bottom shows
    the table that was read.
 
 ## For developers

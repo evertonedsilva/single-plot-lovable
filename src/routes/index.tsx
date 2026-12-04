@@ -325,9 +325,14 @@ function Index() {
                     </Select>
                   </Field>
                 )}
-                <Button size="sm" variant="outline" className="w-full" onClick={() => plotRef.current?.downloadPng()}>
-                  <Download /> PNG
-                </Button>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button size="sm" variant="outline" onClick={() => plotRef.current?.downloadPng()}>
+                    <Download /> PNG
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => plotRef.current?.downloadSvg()}>
+                    <Download /> SVG
+                  </Button>
+                </div>
               </aside>
             </section>
 

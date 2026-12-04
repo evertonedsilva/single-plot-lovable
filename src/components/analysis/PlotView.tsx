@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import { buildTraces, FONTS, POSITIONS, type ChartOptions, type FitPosition, type Series } from '@/lib/chart-options';
 import { formatR2, localizeDecimal, type Decimal } from '@/lib/number-format';
 export type { Series } from '@/lib/chart-options';
-export interface PlotHandle { downloadPng: () => void }
+export interface PlotHandle { downloadPng: () => void; downloadSvg: () => void }
 interface Props extends ChartOptions {
   series: Series[];
   xLabel: string;
@@ -31,14 +31,15 @@ export const PlotView = forwardRef<PlotHandle, Props>(function PlotView(props, r
   const mainRef = useRef<HTMLDivElement>(null);
   const plotly = useRef<PlotlyModule | null>(null);
   const [error, setError] = useState(false);
-  useImperativeHandle(ref, () => ({ downloadPng: () => {
+  const download = (format: 'png' | 'svg') => {
     if (plotly.current && mainRef.current) void plotly.current.downloadImage(mainRef.current,
-      { format: 'png', filename: 'single-plot', width: 1200, height: 800 });
-  } }));
+      { format, filename: 'single-plot', width: 1200, height: 800 });
+  };
+  useImperativeHandle(ref, () => ({ downloadPng: () => download('png'), downloadSvg: () => download('svg') }));
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      const imported = (await import('plotly.js-dist-min')) as unknown as PlotlyModule & { default?: PlotlyModule };
+      const imported = (await import('plotly.js-basic-dist-min')) as unknown as PlotlyModule & { default?: PlotlyModule };
       const mod = imported.default ?? imported;
       if (cancelled || !mainRef.current) return;
       plotly.current = mod;
@@ -53,7 +54,7 @@ export const PlotView = forwardRef<PlotHandle, Props>(function PlotView(props, r
         linecolor: grid, ticks: 'outside', automargin: true,
       });
       const fits = series.filter((s) => s.fit?.ok);
-      const annotations: Partial<Plotly.Annotation>[] = props.showFit && fits.length ? [{
+      const annotations: Partial<Plotly.Annotations>[] = props.showFit && fits.length ? [{
         ...POSITIONS[props.position], xref: 'paper', yref: 'paper', showarrow: false,
         align: POSITIONS[props.position].xanchor === 'center' ? 'center' : POSITIONS[props.position].xanchor,
         text: fits.map((s) => s.fit?.ok ? `${series.length > 1 ? `${escape(s.name)}: ` : ''}${escape(localizeDecimal(s.fit.equation, props.decimal))}<br>R² = ${formatR2(s.fit.r2, props.decimal)}` : '').join('<br><br>'),
