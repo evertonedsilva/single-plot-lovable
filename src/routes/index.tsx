@@ -333,9 +333,9 @@ function Index() {
                 <Field label="Y label"><Input aria-label="Y label" value={yLabel} onChange={(e) => setYName(e.target.value)} /></Field>
               </Drawer>
               <Drawer title="Scales" icon={<Ruler className="h-6 w-6 text-foreground" aria-hidden />}>
-                <Field label="Group by" icon={<Layers className="h-3.5 w-3.5 text-foreground" aria-hidden />}>
+                <Field label="Split by" icon={<Layers className="h-3.5 w-3.5 text-foreground" aria-hidden />}>
                   <Select value={groupIdx === null ? NONE : String(groupIdx)} onValueChange={(v) => setGroupIdx(v === NONE ? null : Number(v))}>
-                    <SelectTrigger className="bg-card" aria-label="Group by"><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="bg-card" aria-label="Split by"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value={NONE}>No grouping</SelectItem>
                       {groupCols.map((c) => <SelectItem key={c.index} value={String(c.index)}>{c.name} ({c.distinct} values)</SelectItem>)}

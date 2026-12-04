@@ -28,7 +28,7 @@ does not load them from an external font service.
 
 **Plot**
 - Points, lines connecting the points, and bars (can be combined)
-- Group by a categorical column, with one color per group
+- Split by a categorical column, with one color and one fit per group
 - Linear or logarithmic scale on each axis
 - Zoom, hover tooltips, editable title and axis names
 - Adjustable fonts (Arial, Times New Roman, Georgia, Inter, IBM Plex Mono),
