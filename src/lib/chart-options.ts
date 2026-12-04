@@ -30,7 +30,7 @@ export const PALETTES = {
 };
 export const DEFAULT_CHART = {
   bars: false, points: true, lines: false, showFit: true,
-  font: 'arial', fontSize: 12, lineWidth: 2, barWidth: 80,
+  font: 'arial', fontSize: 12, lineWidth: 2, curveWidth: 2, dotSize: 6, barWidth: 80,
   palette: 'balanced', position: 'top-right',
 } as const;
 // Preset colors (color-blind friendly, Okabe-Ito based) for the per-element options.
@@ -45,6 +45,9 @@ export const COLOR_PRESETS = [
   { name: 'Black', hex: '#1A1A1A' },
 ] as const;
 // Optional fixed colors per element; an unset element follows the palette.
+// Size choices (px) offered in the UI; defaults (6 and 2) follow Plotly's.
+export const DOT_SIZES = [2, 4, 6, 8, 10, 12, 15, 18, 20, 25, 30];
+export const LINE_SIZES = [1, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20];
 export interface ElementColors {
   bars?: string;
   dots?: string;
@@ -55,7 +58,9 @@ export interface ChartOptions {
   bars: boolean;
   points: boolean;
   lines: boolean;
-  lineWidth: number;
+  lineWidth: number; // width of the line linking the dots
+  curveWidth: number; // width of the fitted curve
+  dotSize: number;
   barWidth: number;
   colors?: ElementColors;
 }
@@ -76,7 +81,7 @@ export function buildTraces(series: Series[], opts: ChartOptions, logX: boolean)
       showlegend: !opts.bars, mode: opts.lines ? (opts.points ? 'lines+markers' : 'lines') : 'markers',
       x: opts.lines ? order.map((i) => s.xs[i] ?? 0) : s.xs,
       y: opts.lines ? order.map((i) => s.ys[i] ?? 0) : s.ys,
-      marker: { color: c?.dots ?? s.color, size: 7, opacity: 0.9 },
+      marker: { color: c?.dots ?? s.color, size: opts.dotSize, opacity: 0.9 },
       line: { color: c?.lines ?? s.color, width: opts.lineWidth } });
     if (!s.fit?.ok || !s.xs.length) continue;
     const lo = Math.min(...s.xs), hi = Math.max(...s.xs);
@@ -87,7 +92,7 @@ export function buildTraces(series: Series[], opts: ChartOptions, logX: boolean)
       : lo + (hi - lo) * i / 250);
     data.push({ type: 'scatter', mode: 'lines', name: `${s.name} (fit)`, legendgroup: s.name,
       showlegend: !opts.bars && !opts.points && !opts.lines, x, y: x.map((v) => fit.predict(v)),
-      line: { color: c?.curve ?? s.color, width: opts.lineWidth } });
+      line: { color: c?.curve ?? s.color, width: opts.curveWidth } });
   }
   return data;
 }

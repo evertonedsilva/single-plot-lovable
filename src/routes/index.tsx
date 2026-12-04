@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { buildTable, detectOptions, groupCandidates, type DecimalSep, type Delimiter, type ParseOptions } from "@/lib/table-parse";
 import { fitModel, type ModelKind } from "@/lib/regression";
 import { buildPlotData } from "@/lib/plot-data";
-import { COLOR_PRESETS, DEFAULT_CHART, FONTS, PALETTES, type ElementColors, type FitPosition } from "@/lib/chart-options";
+import { COLOR_PRESETS, DEFAULT_CHART, DOT_SIZES, FONTS, LINE_SIZES, PALETTES, type ElementColors, type FitPosition } from "@/lib/chart-options";
 import { SAMPLE_DATA } from "@/lib/sample-data";
 import { formatR2, localizeDecimal, type Decimal } from "@/lib/number-format";
 import { PlotView, type PlotHandle, type Series } from "@/components/analysis/PlotView";
@@ -83,6 +83,8 @@ function Index() {
   const [palette, setPalette] = useState<keyof typeof PALETTES>(DEFAULT_CHART.palette);
   const [elementColors, setElementColors] = useState<ElementColors>({});
   const [lineWidth, setLineWidth] = useState<number>(DEFAULT_CHART.lineWidth);
+  const [curveWidth, setCurveWidth] = useState<number>(DEFAULT_CHART.curveWidth);
+  const [dotSize, setDotSize] = useState<number>(DEFAULT_CHART.dotSize);
   const [barWidth, setBarWidth] = useState<number>(DEFAULT_CHART.barWidth);
   const [showFit, setShowFit] = useState<boolean>(DEFAULT_CHART.showFit);
   const [position, setPosition] = useState<FitPosition>(DEFAULT_CHART.position);
@@ -253,7 +255,7 @@ function Index() {
                   ) : (
                     <PlotView ref={plotRef} series={series} xLabel={xLabel} yLabel={yLabel} title={title}
                       logX={logX} logY={logY} bars={bars} points={points} lines={lines}
-                      lineWidth={lineWidth} barWidth={barWidth} font={font} fontSize={fontSize}
+                      lineWidth={lineWidth} curveWidth={curveWidth} dotSize={dotSize} barWidth={barWidth} font={font} fontSize={fontSize}
                       {...(groupIdx === null ? { colors: elementColors } : {})}
                       showFit={showFit && model !== "none"} position={position} decimal={decimal} />
                   )}
@@ -351,7 +353,7 @@ function Index() {
               <Drawer title="Style" icon={<AbcIcon />}>
                 <NumSelect label="Font" value={font} options={FONT_OPTIONS} onChange={(v) => setFont(v as keyof typeof FONTS)} />
                 <NumSelect label="Font size" value={String(fontSize)} options={range(8, 20).map((n) => ({ v: String(n), label: String(n) }))} onChange={(v) => setFontSize(Number(v))} />
-                <NumSelect label="Palette" value={palette} options={PALETTE_OPTIONS} onChange={(v) => setPalette(v as keyof typeof PALETTES)} />
+                <NumSelect label="Graphic Language" value={decimal} options={[{ v: ".", label: "English" }, { v: ",", label: "Portuguese" }]} onChange={(v) => setDecimal(v as Decimal)} />
                 <div className="space-y-1.5 sm:col-span-3">
                   <Label className="text-xs text-muted-foreground">Color:</Label>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -365,9 +367,16 @@ function Index() {
                   </div>
                   {groupIdx !== null && <p className="text-xs text-muted-foreground">Colors follow the palette when Split by is on.</p>}
                 </div>
-                <NumSelect label="Line width" value={String(lineWidth)} options={range(1, 5).map((n) => ({ v: String(n), label: `${n} px` }))} onChange={(v) => setLineWidth(Number(v))} />
-                <NumSelect label="Bar width" value={String(barWidth)} options={[10, 20, 40, 60, 80, 100].map((n) => ({ v: String(n), label: `${n}%` }))} onChange={(v) => setBarWidth(Number(v))} />
-                <NumSelect label="Graphic Language" value={decimal} options={[{ v: ".", label: "English" }, { v: ",", label: "Portuguese" }]} onChange={(v) => setDecimal(v as Decimal)} />
+                <NumSelect label="Palette" value={palette} options={PALETTE_OPTIONS} onChange={(v) => setPalette(v as keyof typeof PALETTES)} />
+                <div className="space-y-1.5 sm:col-span-3">
+                  <Label className="text-xs text-muted-foreground">Size:</Label>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    <NumSelect label="Dot" value={String(dotSize)} options={DOT_SIZES.map((n) => ({ v: String(n), label: `${n} px` }))} onChange={(v) => setDotSize(Number(v))} />
+                    <NumSelect label="Bar" value={String(barWidth)} options={[10, 20, 40, 60, 80, 100].map((n) => ({ v: String(n), label: `${n}%` }))} onChange={(v) => setBarWidth(Number(v))} />
+                    <NumSelect label="Link" value={String(lineWidth)} options={LINE_SIZES.map((n) => ({ v: String(n), label: `${n} px` }))} onChange={(v) => setLineWidth(Number(v))} />
+                    <NumSelect label="Curve" value={String(curveWidth)} options={LINE_SIZES.map((n) => ({ v: String(n), label: `${n} px` }))} onChange={(v) => setCurveWidth(Number(v))} />
+                  </div>
+                </div>
               </Drawer>
               </div>
               </details>
