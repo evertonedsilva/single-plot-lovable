@@ -180,11 +180,11 @@ function Index() {
         <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-5 py-4 sm:px-8">
           <div className="flex min-w-0 items-center gap-2.5">
             <ChartScatter className="h-10 w-10 shrink-0 text-primary" strokeWidth={1.8} aria-hidden />
-            <h1 className="truncate text-lg font-bold">Single Plot</h1>
+            <h1 className="truncate text-lg font-bold text-primary">Single Plot</h1>
           </div>
           <div className="flex items-center gap-1.5 text-right text-xs text-muted-foreground">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-primary" />
-            <span title="Your data never leaves your browser">100% private</span>
+            <ShieldCheck className="h-6 w-6 shrink-0 text-primary" />
+            <span>Privacy guaranteed</span>
           </div>
         </div>
       </header>
