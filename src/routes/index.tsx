@@ -510,7 +510,7 @@ function Drawer({ title, icon, children }: { title: string; icon?: React.ReactNo
         {icon}
         {title}
       </summary>
-      <div className="grid gap-3 border-t border-border px-4 py-3 sm:grid-cols-3">{children}</div>
+      <div className="grid gap-3 border-t border-border px-4 py-3 sm:grid-cols-3 [&_button[role=combobox]]:h-8 [&_button[role=combobox]]:text-xs [&_input]:h-8 [&_input]:text-xs [&_input]:md:text-xs">{children}</div>
     </details>
   );
 }
@@ -534,7 +534,7 @@ function ColorPicker({ label, value, disabled, onChange }: { label: string; valu
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <button type="button" disabled={disabled} aria-label={`${label}: ${current?.name ?? "Palette"}`}
-            className="flex h-9 w-full items-center gap-2 rounded-md border border-input bg-card p-1 pr-2 disabled:opacity-50">
+            className="flex h-8 w-full items-center gap-2 rounded-md border border-input bg-card p-1 pr-2 disabled:opacity-50">
             <span className="h-full flex-1 rounded-sm" style={value ? { backgroundColor: value } : { background: RAINBOW }} />
             <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
           </button>
