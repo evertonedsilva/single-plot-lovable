@@ -1,7 +1,5 @@
 import { isMissing, type ParsedTable } from "./table-parse";
 
-
-
 export interface GroupData {
   name: string;
   xs: number[];
@@ -14,6 +12,13 @@ export interface PlotData {
   logDropped: number;
 }
 
+/**
+ * Builds the series to plot.
+ * - One Y column, no split: a single series.
+ * - One Y column + `groupIdx`: one series per value of the group column.
+ * - Extra Y columns (`extraYIdx`): one series per Y column, named after the column
+ *   (splitting by a group column is ignored in this case).
+ */
 export function buildPlotData(
   t: ParsedTable,
   xIdx: number,
@@ -21,31 +26,37 @@ export function buildPlotData(
   groupIdx: number | null,
   logX: boolean,
   logY: boolean,
+  extraYIdx: number[] = [],
 ): PlotData {
   const xc = t.columns[xIdx];
-  const yc = t.columns[yIdx];
-  const gc = groupIdx === null ? undefined : t.columns[groupIdx];
+  const multi = extraYIdx.length > 0;
+  const yIdxs = multi ? [yIdx, ...extraYIdx] : [yIdx];
+  const gc = groupIdx === null || multi ? undefined : t.columns[groupIdx];
   const map = new Map<string, GroupData>();
   let missing = 0;
   let logDropped = 0;
-  if (!xc || !yc) return { groups: [], missing, logDropped };
-  for (let i = 0; i < t.rowCount; i++) {
-    const x = xc.values[i];
-    const y = yc.values[i];
-    if (x === null || x === undefined || y === null || y === undefined) {
-      missing++;
-      continue;
+  if (!xc) return { groups: [], missing, logDropped };
+  for (const yi of yIdxs) {
+    const yc = t.columns[yi];
+    if (!yc) continue;
+    for (let i = 0; i < t.rowCount; i++) {
+      const x = xc.values[i];
+      const y = yc.values[i];
+      if (x === null || x === undefined || y === null || y === undefined) {
+        missing++;
+        continue;
+      }
+      if ((logX && x <= 0) || (logY && y <= 0)) {
+        logDropped++;
+        continue;
+      }
+      const raw = gc?.raw[i];
+      const key = multi ? yc.name : gc ? (isMissing(raw) ? "(no value)" : (raw ?? "").trim()) : "Data";
+      let g = map.get(key);
+      if (!g) map.set(key, (g = { name: key, xs: [], ys: [] }));
+      g.xs.push(x);
+      g.ys.push(y);
     }
-    if ((logX && x <= 0) || (logY && y <= 0)) {
-      logDropped++;
-      continue;
-    }
-    const raw = gc?.raw[i];
-    const key = gc ? (isMissing(raw) ? "(sem valor)" : (raw ?? "").trim()) : "Dados";
-    let g = map.get(key);
-    if (!g) map.set(key, (g = { name: key, xs: [], ys: [] }));
-    g.xs.push(x);
-    g.ys.push(y);
   }
   return { groups: [...map.values()], missing, logDropped };
 }

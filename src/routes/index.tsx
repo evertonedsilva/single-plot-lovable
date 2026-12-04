@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { buildTable, detectOptions, groupCandidates, type DecimalSep, type Delimiter, type ParseOptions } from "@/lib/table-parse";
@@ -46,6 +45,7 @@ const MODELS: { v: ModelKind; label: string }[] = [
   { v: "logistic", label: "Logistic" },
 ];
 const NONE = "__none";
+const MAX_EXTRA_Y = 4; // Y2..Y5
 
 function Field({ label, icon, large, children }: { label: string; icon?: React.ReactNode; large?: boolean; children: React.ReactNode }) {
   return (
@@ -67,6 +67,7 @@ function Index() {
 
   const [xIdx, setXIdx] = useState<number | null>(null);
   const [yIdx, setYIdx] = useState<number | null>(null);
+  const [extraYs, setExtraYs] = useState<number[]>([]); // Y2, Y3, ...
   const [groupIdx, setGroupIdx] = useState<number | null>(null);
   const [bars, setBars] = useState<boolean>(DEFAULT_CHART.bars);
   const [points, setPoints] = useState<boolean>(DEFAULT_CHART.points);
@@ -96,12 +97,15 @@ function Index() {
   const table = useMemo(() => (opts && text ? buildTable(text, opts) : null), [text, opts]);
   const numericCols = useMemo(() => table?.columns.filter((c) => !c.ignored && c.type === "numeric") ?? [], [table]);
   const groupCols = useMemo(() => (table ? groupCandidates(table) : []), [table]);
+  // The boxes (X + Y + Y2, Y3...) never outnumber the numeric columns.
+  const canAddY = 2 + extraYs.length < numericCols.length;
 
   const pickDefaults = useCallback((t: ReturnType<typeof buildTable>) => {
     const nums = t.columns.filter((c) => !c.ignored && c.type === "numeric");
     setXIdx(nums[0]?.index ?? null);
     setYIdx(nums[1]?.index ?? nums[0]?.index ?? null);
     setGroupIdx(null);
+    setExtraYs([]);
     setXName(null);
     setYName(null);
   }, []);
@@ -150,8 +154,8 @@ function Index() {
 
   const plot = useMemo(() => {
     if (!table || table.error || xIdx === null || yIdx === null) return null;
-    return buildPlotData(table, xIdx, yIdx, groupIdx, logX, logY);
-  }, [table, xIdx, yIdx, groupIdx, logX, logY]);
+    return buildPlotData(table, xIdx, yIdx, groupIdx, logX, logY, extraYs);
+  }, [table, xIdx, yIdx, groupIdx, logX, logY, extraYs]);
 
   const series: Series[] = useMemo(() => {
     const colors = PALETTES[palette];
@@ -166,7 +170,7 @@ function Index() {
 
   const colName = (i: number | null) => (i === null ? "" : (table?.columns[i]?.name ?? ""));
   const xLabel = xName ?? colName(xIdx);
-  const yLabel = yName ?? colName(yIdx);
+  const yLabel = yName ?? [yIdx, ...extraYs].map(colName).join(", ");
   const totalPoints = series.reduce((a, s) => a + s.xs.length, 0);
   const failed = series.filter((s) => s.fit && !s.fit.ok);
   const hasData = !!(table && !table.error);
@@ -208,7 +212,15 @@ function Index() {
         />
         <section aria-label="Load data" className="space-y-3">
           {hasData ? (
-            <div className="flex flex-wrap items-center gap-2">
+            <div
+              onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
+              onDragLeave={() => setDragging(false)}
+              onDrop={onDrop}
+              className="flex flex-wrap items-center gap-2"
+            >
+              <span className={`inline-flex h-8 items-center rounded-md border-2 border-dashed px-3 text-sm font-semibold transition-colors ${dragging ? "border-primary bg-secondary" : "border-input bg-white text-black"}`}>
+                Drop here
+              </span>
               {fileButton}
               <Button variant="outline" size="sm" onClick={() => setPasteOpen((v) => !v)}><ClipboardPaste /> Paste</Button>
               <Button variant="outline" size="sm" onClick={() => loadText(SAMPLE_DATA, "Example data")}><FlaskConical /> Example</Button>
@@ -223,7 +235,7 @@ function Index() {
             >
               <div className="flex flex-col items-center gap-2">
                 <DragIcon className="h-16 w-16 shrink-0 text-primary" />
-                <p className="text-2xl font-bold">Drag here</p>
+                <p className="text-2xl font-bold">Drop File Here</p>
                 <p className="text-sm text-muted-foreground">.csv, .txt or .tsv</p>
               </div>
               <div className="flex flex-wrap justify-center gap-2">
@@ -256,7 +268,7 @@ function Index() {
                     <PlotView ref={plotRef} series={series} xLabel={xLabel} yLabel={yLabel} title={title}
                       logX={logX} logY={logY} bars={bars} points={points} lines={lines}
                       lineWidth={lineWidth} curveWidth={curveWidth} dotSize={dotSize} barWidth={barWidth} font={font} fontSize={fontSize}
-                      {...(groupIdx === null ? { colors: elementColors } : {})}
+                      colors={elementColors}
                       showFit={showFit && model !== "none"} position={position} decimal={decimal} />
                   )}
                 </div>
@@ -275,19 +287,36 @@ function Index() {
               <aside aria-label="Plot options" className="space-y-4">
                 <div className="space-y-2">
                   <ColSelect label="X" value={xIdx} cols={numericCols} onChange={(v) => { setXIdx(v); setXName(null); }} />
-                  <ColSelect label="Y" value={yIdx} cols={numericCols} onChange={(v) => { setYIdx(v); setYName(null); }} />
+                  <ColSelect label="Y" value={yIdx} cols={numericCols} onChange={(v) => { setYIdx(v); setYName(null); setExtraYs((e) => e.filter((i) => i !== v)); }} />
+                  {Array.from({ length: yIdx === null ? 0 : Math.min(extraYs.length + (canAddY ? 1 : 0), MAX_EXTRA_Y) }, (_, k) => (
+                    <OptionalColSelect key={k} label={`Y${k + 2}`} value={extraYs[k] ?? null} disabled={groupIdx !== null}
+                      cols={numericCols.filter((c) => c.index !== xIdx && c.index !== yIdx && !extraYs.some((e, j) => j !== k && e === c.index))}
+                      onChange={(v) => {
+                        setYName(null);
+                        setExtraYs((e) => {
+                          const next = [...e];
+                          if (v === null) next.splice(k, 1);
+                          else next[k] = v;
+                          return next;
+                        });
+                      }} />
+                  ))}
+                  {groupIdx !== null && canAddY && <p className="text-xs text-muted-foreground">Y2, Y3... are off while Split by is on.</p>}
                 </div>
                 <div className="space-y-1">
                   <Check id="bars" label="Bars" icon={<ChartColumn className="h-8 w-8 text-foreground" aria-hidden />} checked={bars} onChange={setBars} />
                   <Check id="points" label="Dots" icon={<ChartScatter className="h-8 w-8 text-foreground" aria-hidden />} checked={points} onChange={setPoints} />
                   <Check id="lines" label="Link Dots" icon={<Waypoints className="h-8 w-8 text-foreground" aria-hidden />} checked={lines} onChange={setLines} />
                 </div>
-                <Field label="Select Curve" large icon={<span className="inline-flex items-center"><ChartLine className="h-8 w-8 text-foreground" aria-hidden />:</span>}>
+                <div className="flex min-w-0 items-center gap-2">
+                  <Label className="flex shrink-0 items-center gap-1.5 text-sm font-normal">
+                    Curve<span className="inline-flex items-center"><ChartLine className="h-8 w-8 text-foreground" aria-hidden />:</span>
+                  </Label>
                   <Select value={model} onValueChange={(v) => setModel(v as ModelKind)}>
-                    <SelectTrigger className="bg-card" aria-label="Curve"><SelectValue /></SelectTrigger>
+                    <SelectTrigger className="min-w-0 flex-1 bg-card" aria-label="Curve"><SelectValue /></SelectTrigger>
                     <SelectContent>{MODELS.map((m) => <SelectItem key={m.v} value={m.v}>{m.label}</SelectItem>)}</SelectContent>
                   </Select>
-                </Field>
+                </div>
                 {model === "poly" && (
                   <Field label="Degree">
                     <Select value={String(degree)} onValueChange={(v) => setDegree(Number(v))}>
@@ -302,10 +331,10 @@ function Index() {
               </aside>
             </section>
 
-            <section aria-label="Advanced options">
+            <section aria-label="Options">
               <details className="group/adv rounded-lg border border-border bg-card">
               <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium">
-                <SlidersHorizontal className="h-5 w-5 text-foreground" aria-hidden /> Advanced
+                <SlidersHorizontal className="h-5 w-5 text-foreground" aria-hidden /> Options
                 <ChevronDown className="ml-auto h-4 w-4 text-muted-foreground transition-transform group-open/adv:rotate-180" />
               </summary>
               <div className="space-y-2 border-t border-border px-4 py-3">
@@ -332,20 +361,21 @@ function Index() {
                   </Select>
                 </Field>
               </Drawer>
-              <Drawer title="Labels" icon={<Tag className="h-6 w-6 text-foreground" aria-hidden />}>
+              <Drawer title="Labels" icon={<Tag className="h-5 w-5 text-foreground" aria-hidden />}>
                 <Field label="Plot title"><Input aria-label="Plot title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="No title" /></Field>
                 <Field label="X label"><Input aria-label="X label" value={xLabel} onChange={(e) => setXName(e.target.value)} /></Field>
                 <Field label="Y label"><Input aria-label="Y label" value={yLabel} onChange={(e) => setYName(e.target.value)} /></Field>
               </Drawer>
-              <Drawer title="Scales" icon={<Ruler className="h-6 w-6 text-foreground" aria-hidden />}>
+              <Drawer title="Scales" icon={<Ruler className="h-5 w-5 text-foreground" aria-hidden />}>
                 <Field label="Split by" icon={<Layers className="h-3.5 w-3.5 text-foreground" aria-hidden />}>
-                  <Select value={groupIdx === null ? NONE : String(groupIdx)} onValueChange={(v) => setGroupIdx(v === NONE ? null : Number(v))}>
+                  <Select value={groupIdx === null ? NONE : String(groupIdx)} disabled={extraYs.length > 0} onValueChange={(v) => setGroupIdx(v === NONE ? null : Number(v))}>
                     <SelectTrigger className="bg-card" aria-label="Split by"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value={NONE}>No grouping</SelectItem>
                       {groupCols.map((c) => <SelectItem key={c.index} value={String(c.index)}>{c.name} ({c.distinct} values)</SelectItem>)}
                     </SelectContent>
                   </Select>
+                  {extraYs.length > 0 && <p className="text-xs text-muted-foreground">Off while Y2, Y3... are in use.</p>}
                 </Field>
                 <div className="flex items-end pb-2"><Check id="logx" label="Log X" checked={logX} onChange={setLogX} /></div>
                 <div className="flex items-end pb-2"><Check id="logy" label="Log Y" checked={logY} onChange={setLogY} /></div>
@@ -355,20 +385,6 @@ function Index() {
                 <NumSelect label="Font size" value={String(fontSize)} options={range(8, 20).map((n) => ({ v: String(n), label: String(n) }))} onChange={(v) => setFontSize(Number(v))} />
                 <NumSelect label="Graphic Language" value={decimal} options={[{ v: ".", label: "English" }, { v: ",", label: "Portuguese" }]} onChange={(v) => setDecimal(v as Decimal)} />
                 <div className="space-y-1.5 sm:col-span-3">
-                  <Label className="text-xs text-muted-foreground">Color:</Label>
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    {([["dots", "Dots"], ["bars", "Bars"], ["lines", "Link"], ["curve", "Curve"]] as const).map(([key, label]) => (
-                      <ColorPicker key={key} label={label} value={elementColors[key]} disabled={groupIdx !== null}
-                        onChange={(hex) => setElementColors((c) => {
-                          const { [key]: _removed, ...rest } = c;
-                          return hex ? { ...rest, [key]: hex } : rest;
-                        })} />
-                    ))}
-                  </div>
-                  {groupIdx !== null && <p className="text-xs text-muted-foreground">Colors follow the palette when Split by is on.</p>}
-                </div>
-                <NumSelect label="Palette" value={palette} options={PALETTE_OPTIONS} onChange={(v) => setPalette(v as keyof typeof PALETTES)} />
-                <div className="space-y-1.5 sm:col-span-3">
                   <Label className="text-xs text-muted-foreground">Size:</Label>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <NumSelect label="Dot" value={String(dotSize)} options={DOT_SIZES.map((n) => ({ v: String(n), label: `${n} px` }))} onChange={(v) => setDotSize(Number(v))} />
@@ -377,6 +393,19 @@ function Index() {
                     <NumSelect label="Curve" value={String(curveWidth)} options={LINE_SIZES.map((n) => ({ v: String(n), label: `${n} px` }))} onChange={(v) => setCurveWidth(Number(v))} />
                   </div>
                 </div>
+                <div className="space-y-1.5 sm:col-span-3">
+                  <Label className="text-xs text-muted-foreground">Color:</Label>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    {([["dots", "Dots"], ["bars", "Bars"], ["lines", "Link"], ["curve", "Curve"]] as const).map(([key, label]) => (
+                      <ColorPicker key={key} label={label} value={elementColors[key]} disabled={false}
+                        onChange={(hex) => setElementColors((c) => {
+                          const { [key]: _removed, ...rest } = c;
+                          return hex ? { ...rest, [key]: hex } : rest;
+                        })} />
+                    ))}
+                  </div>
+                </div>
+                <NumSelect label="Palette" value={palette} options={PALETTE_OPTIONS} onChange={(v) => setPalette(v as keyof typeof PALETTES)} />
               </Drawer>
               </div>
               </details>
@@ -396,7 +425,7 @@ function Index() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="text-left text-xs text-muted-foreground">
-                    {series.length > 1 && <th className="px-5 py-2 font-medium">Group</th>}
+                    {series.length > 1 && <th className="px-5 py-2 font-medium">Series</th>}
                     <th className="px-5 py-2 font-medium">Equation</th>
                     <th className="px-5 py-2 font-medium">R²</th>
                     <th className="px-5 py-2 font-medium">n</th>
@@ -407,7 +436,7 @@ function Index() {
                     <tr key={s.name} className="border-t border-border align-top">
                       {series.length > 1 && (
                         <td className="whitespace-nowrap px-5 py-2">
-                          <span className="mr-2 inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: `var(${s.color})` }} />
+                          <span className="mr-2 inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: elementColors.dots ?? `var(${s.color})` }} />
                           {s.name}
                         </td>
                       )}
@@ -514,12 +543,12 @@ const POSITION_OPTIONS: { v: FitPosition; label: string }[] = [
 function Drawer({ title, icon, children }: { title: string; icon?: React.ReactNode; children: React.ReactNode }) {
   return (
     <details className="group rounded-lg border border-border bg-card">
-      <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 text-sm">
-        <ChevronRight className="h-4 w-4 text-muted-foreground transition-transform group-open:rotate-90" />
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-[500]">
+        <ChevronRight className="h-3.5 w-3.5 text-muted-foreground transition-transform group-open:rotate-90" />
         {icon}
         {title}
       </summary>
-      <div className="grid gap-3 border-t border-border px-4 py-3 sm:grid-cols-3 [&_button[role=combobox]]:h-8 [&_button[role=combobox]]:text-xs [&_input]:h-8 [&_input]:text-xs [&_input]:md:text-xs">{children}</div>
+      <div className="grid gap-2 border-t border-border px-3 py-2.5 sm:grid-cols-3 [&_*]:font-[500]! [&_label]:text-[11px] [&_button[role=combobox]]:h-7 [&_button[role=combobox]]:text-xs [&_input]:h-7 [&_input]:text-xs [&_input]:md:text-xs">{children}</div>
     </details>
   );
 }
@@ -540,27 +569,30 @@ function ColorPicker({ label, value, disabled, onChange }: { label: string; valu
   const current = COLOR_PRESETS.find((c) => c.hex === value);
   return (
     <Field label={label}>
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <button type="button" disabled={disabled} aria-label={`${label}: ${current?.name ?? "Palette"}`}
-            className="flex h-8 w-full items-center gap-2 rounded-md border border-input bg-card p-1 pr-2 disabled:opacity-50">
-            <span className="h-full flex-1 rounded-sm" style={value ? { backgroundColor: value } : { background: RAINBOW }} />
-            <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
-          </button>
-        </PopoverTrigger>
-        <PopoverContent className="w-[var(--radix-popover-trigger-width)] min-w-28 p-2" align="start">
-          <div className="flex flex-col gap-1.5">
+      {/* Plain dropdown (not a floating popover) so it always opens downwards and scrolls with the page. */}
+      <div className="relative">
+        <button type="button" disabled={disabled} aria-label={`${label}: ${current?.name ?? "Palette"}`}
+          aria-expanded={open} onClick={() => setOpen((v) => !v)}
+          className="flex h-7 w-full items-center gap-2 rounded-md border border-input bg-card p-1 pr-2 disabled:opacity-50">
+          <span className="h-full flex-1 rounded-sm" style={value ? { backgroundColor: value } : { background: RAINBOW }} />
+          <ChevronDown className="h-4 w-4 shrink-0 text-muted-foreground" />
+        </button>
+        {open && <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} aria-hidden />}
+        {open && (
+          <div className="absolute left-0 top-full z-50 mt-1 w-full min-w-28 rounded-md border border-border bg-popover p-1.5 shadow-md">
+          <div className="flex flex-col">
             <button type="button" title="Palette" aria-label={`${label}: Palette`} aria-pressed={!value}
               onClick={() => { onChange(null); setOpen(false); }} style={{ background: RAINBOW }}
-              className={`h-6 w-full rounded-md border-2 ${!value ? "border-foreground ring-2 ring-primary" : "border-card"}`} />
+              className={`h-4 w-full rounded-sm ${!value ? "border-2 border-foreground" : "border border-popover"}`} />
             {COLOR_PRESETS.map((c) => (
               <button key={c.hex} type="button" title={c.name} aria-label={`${label}: ${c.name}`} aria-pressed={value === c.hex}
                 onClick={() => { onChange(c.hex); setOpen(false); }} style={{ backgroundColor: c.hex }}
-                className={`h-6 w-full rounded-md border-2 ${value === c.hex ? "border-foreground ring-2 ring-primary" : "border-card"}`} />
+                className={`h-4 w-full rounded-sm ${value === c.hex ? "border-2 border-foreground" : "border border-popover"}`} />
             ))}
           </div>
-        </PopoverContent>
-      </Popover>
+          </div>
+        )}
+      </div>
     </Field>
   );
 }
@@ -582,6 +614,21 @@ function ColSelect({ label, value, cols, onChange }: { label: string; value: num
       <Select {...(value === null ? {} : { value: String(value) })} onValueChange={(v) => onChange(Number(v))}>
         <SelectTrigger className="bg-card" aria-label={label}><SelectValue placeholder="Choose a numeric column" /></SelectTrigger>
         <SelectContent>{cols.map((c) => <SelectItem key={c.index} value={String(c.index)}>{c.name}</SelectItem>)}</SelectContent>
+      </Select>
+    </Field>
+  );
+}
+
+/** Extra Y column (Y2, Y3...): empty until chosen, can be cleared with the "None" item. */
+function OptionalColSelect({ label, value, cols, disabled, onChange }: { label: string; value: number | null; cols: { index: number; name: string }[]; disabled: boolean; onChange: (v: number | null) => void }) {
+  return (
+    <Field label={label}>
+      <Select value={value === null ? "" : String(value)} disabled={disabled} onValueChange={(v) => onChange(v === NONE ? null : Number(v))}>
+        <SelectTrigger className="bg-card" aria-label={label}><SelectValue placeholder="Add another column" /></SelectTrigger>
+        <SelectContent>
+          {value !== null && <SelectItem value={NONE}>None</SelectItem>}
+          {cols.map((c) => <SelectItem key={c.index} value={String(c.index)}>{c.name}</SelectItem>)}
+        </SelectContent>
       </Select>
     </Field>
   );

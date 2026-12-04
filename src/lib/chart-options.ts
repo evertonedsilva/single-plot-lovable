@@ -35,14 +35,14 @@ export const DEFAULT_CHART = {
 } as const;
 // Preset colors (color-blind friendly, Okabe-Ito based) for the per-element options.
 export const COLOR_PRESETS = [
+  { name: 'Black', hex: '#1A1A1A' },
+  { name: 'Red', hex: '#E00000' },
   { name: 'Blue', hex: '#0072B2' },
-  { name: 'Orange', hex: '#E69F00' },
   { name: 'Green', hex: '#009E73' },
-  { name: 'Red', hex: '#D55E00' },
+  { name: 'Orange', hex: '#E69F00' },
   { name: 'Purple', hex: '#CC79A7' },
   { name: 'Sky', hex: '#56B4E9' },
   { name: 'Gray', hex: '#7F7F7F' },
-  { name: 'Black', hex: '#1A1A1A' },
 ] as const;
 // Optional fixed colors per element; an unset element follows the palette.
 // Size choices (px) offered in the UI; defaults (6 and 2) follow Plotly's.
@@ -76,7 +76,7 @@ export function buildTraces(series: Series[], opts: ChartOptions, logX: boolean)
   for (const s of series) {
     const order = s.xs.map((_, i) => i).sort((a, b) => (s.xs[a] ?? 0) - (s.xs[b] ?? 0));
     if (opts.bars) data.push({ type: 'bar', name: s.name, legendgroup: s.name, x: s.xs, y: s.ys,
-      width: spacing * opts.barWidth / 100, marker: { color: c?.bars ?? s.color }, opacity: 0.55 });
+      width: spacing * opts.barWidth / 100, marker: { color: c?.bars ?? s.color }, opacity: 0.75 });
     if (opts.points || opts.lines) data.push({ type: 'scatter', name: s.name, legendgroup: s.name,
       showlegend: !opts.bars, mode: opts.lines ? (opts.points ? 'lines+markers' : 'lines') : 'markers',
       x: opts.lines ? order.map((i) => s.xs[i] ?? 0) : s.xs,

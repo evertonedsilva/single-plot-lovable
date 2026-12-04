@@ -28,7 +28,11 @@ does not load them from an external font service.
 
 **Plot**
 - Points, lines connecting the points, and bars (can be combined)
-- Split by a categorical column, with one color and one fit per group
+- Several Y columns on the same plot (Y, Y2, Y3… up to 5), each with its own
+  color and fit
+- Split by a categorical column, with one color and one fit per group (not
+  combined with several Y columns)
+- Choose the color and size of dots, bars, links and curve
 - Linear or logarithmic scale on each axis
 - Zoom, hover tooltips, editable title and axis names
 - Adjustable fonts (Arial, Times New Roman, Georgia, Inter, IBM Plex Mono),
@@ -55,13 +59,13 @@ does not load them from an external font service.
 
 ## How to use
 
-1. Click **Upload**, drag a file into the **Drag here** area, or use
+1. Click **Upload**, drag a file into the **Drop File Here** area, or use
    **Paste** to paste data from a spreadsheet. To try it out, click
    **Example**.
 2. Choose the **X** and **Y** columns.
 3. Turn **Bars**, **Dots** and **Link Dots** on or off, and use
-   **Select Curve** to choose a regression model.
-4. Fine-tune the rest under **Advanced**:
+   **Curve** to choose a regression model.
+4. Fine-tune the rest under **Options**:
    - **Read:** how the file is read (delimiter, decimal separator, header rows)
    - **Labels:** plot title and axis names
    - **Scales:** logarithmic axes and grouping
