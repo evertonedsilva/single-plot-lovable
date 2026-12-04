@@ -13,7 +13,6 @@ interface Props extends ChartOptions {
   position: FitPosition;
   font: keyof typeof FONTS;
   fontSize: number;
-  showResiduals?: boolean;
 }
 type PlotlyModule = typeof import('plotly.js-dist-min');
 function themeColor(token: string): string {
@@ -28,7 +27,6 @@ function themeColor(token: string): string {
 const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 export const PlotView = forwardRef<PlotHandle, Props>(function PlotView(props, ref) {
   const mainRef = useRef<HTMLDivElement>(null);
-  const resRef = useRef<HTMLDivElement>(null);
   const plotly = useRef<PlotlyModule | null>(null);
   const [error, setError] = useState(false);
   useImperativeHandle(ref, () => ({ downloadPng: () => {
@@ -70,29 +68,9 @@ export const PlotView = forwardRef<PlotHandle, Props>(function PlotView(props, r
       }, { responsive: true, displaylogo: false, locale: 'pt-BR',
         toImageButtonOptions: { format: 'png', filename: 'single-plot', width: 1200, height: 800 },
         modeBarButtonsToRemove: ['lasso2d', 'select2d'] });
-      if (cancelled || !props.showResiduals || !resRef.current) return;
-      const residualData: Plotly.Data[] = [];
-      for (const s of series) {
-        const fit = s.fit;
-        if (!fit?.ok) continue;
-        residualData.push({ type: 'scatter', mode: 'markers', name: s.name, x: s.xs,
-          y: s.xs.map((x, i) => (s.ys[i] ?? 0) - fit.predict(x)),
-          marker: { color: s.color, size: 6 },
-          hovertemplate: `${escape(props.xLabel)}: %{x}<br>resíduo: %{y:.4g}<extra></extra>` });
-      }
-      await mod.react(resRef.current, residualData, {
-        font: { family: FONTS[props.font], size: props.fontSize, color: themeColor('--foreground') },
-        paper_bgcolor: themeColor('--card'), plot_bgcolor: themeColor('--card'),
-        margin: { l: 55, r: 20, t: 15, b: 55 }, showlegend: false,
-        xaxis: axis(props.xLabel, props.logX), yaxis: axis('Resíduo (y − ŷ)', false),
-      }, { responsive: true, displaylogo: false });
     })().catch(() => { if (!cancelled) setError(true); });
     return () => { cancelled = true; };
   }, [props]);
-  useEffect(() => {
-    const el = resRef.current;
-    return () => { if (el && plotly.current) plotly.current.purge(el); };
-  }, [props.showResiduals]);
   useEffect(() => {
     const el = mainRef.current;
     if (!el) return;
@@ -102,9 +80,5 @@ export const PlotView = forwardRef<PlotHandle, Props>(function PlotView(props, r
   }, []);
   return <div className="min-w-0">{error && <p role="alert" className="text-sm text-destructive">Não foi possível exibir o gráfico. Recarregue a página.</p>}
     <div ref={mainRef} className="h-[340px] w-full sm:h-[360px]" aria-label="Gráfico" />
-    {props.showResiduals && <div className="mt-4">
-      <h3 className="mb-1 text-xs text-muted-foreground">Resíduos</h3>
-      <div ref={resRef} className="h-[260px] w-full" aria-label="Gráfico de resíduos" />
-    </div>}
   </div>;
 });
