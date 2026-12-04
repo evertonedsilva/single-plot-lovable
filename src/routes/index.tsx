@@ -215,14 +215,12 @@ function Index() {
               onDragOver={(e) => { e.preventDefault(); setDragging(true); }}
               onDragLeave={() => setDragging(false)}
               onDrop={onDrop}
-              className={`flex flex-col items-center gap-3 rounded-lg border border-dashed px-4 py-6 text-center transition-colors sm:flex-row sm:justify-between sm:text-left ${dragging ? "border-primary bg-secondary" : "border-input bg-card"}`}
+              className={`mx-auto flex w-fit max-w-full flex-col items-center gap-6 rounded-lg border-2 border-dashed px-8 py-8 text-center transition-colors ${dragging ? "border-primary bg-secondary" : "border-input bg-card"}`}
             >
-              <div className="flex items-center gap-3">
-                <DragIcon className="h-10 w-10 shrink-0 text-primary" />
-                <div>
-                  <p className="text-sm font-semibold">Drag here</p>
-                  <p className="text-xs text-muted-foreground">.csv, .txt or .tsv</p>
-                </div>
+              <div className="flex flex-col items-center gap-2">
+                <DragIcon className="h-16 w-16 shrink-0 text-primary" />
+                <p className="text-2xl font-bold">Drag here</p>
+                <p className="text-sm text-muted-foreground">.csv, .txt or .tsv</p>
               </div>
               <div className="flex flex-wrap justify-center gap-2">
                 {fileButton}
