@@ -209,7 +209,7 @@ export function buildTable(text: string, options: ParseOptions): ParsedTable {
       present.length === 0 ? "empty" : numCount / present.length >= 0.8 ? "numeric" : "categorical";
     const distinct = new Set(present).size;
     let ignoreReason: string | null = null;
-    if (type === "empty") ignoreReason = "coluna vazia";
+    if (type === "empty") ignoreReason = "empty column";
     else if (headerRow && (headerName === "" || INDEX_NAME.test(headerName)))
       ignoreReason = "row numbers";
     columns.push({
@@ -236,7 +236,7 @@ export function buildTable(text: string, options: ParseOptions): ParsedTable {
   return result;
 }
 
-/** Columns suitable for "Agrupar por": categorical, or numeric with few distinct values. */
+/** Columns suitable for "Group by": categorical, or numeric with few distinct values. */
 export function groupCandidates(t: ParsedTable): Column[] {
   return t.columns.filter(
     (c) =>
