@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { buildTable, detectOptions, groupCandidates, type DecimalSep, type Delimiter, type ParseOptions } from "@/lib/table-parse";
 import { fitModel, type ModelKind } from "@/lib/regression";
 import { buildPlotData } from "@/lib/plot-data";
-import { clampSize, COLOR_PRESETS, DEFAULT_CHART, DOT_SIZES, FONTS, LINE_SIZES, SIZE_LIMITS, PALETTES, type ElementColors, type FitPosition } from "@/lib/chart-options";
+import { clampSize, COLOR_PRESETS, DEFAULT_CHART, DOT_SIZES, FONTS, LINE_SIZES, SIZE_LIMITS, PALETTE, type ElementColors, type FitPosition } from "@/lib/chart-options";
 import { SAMPLE_DATA } from "@/lib/sample-data";
 import { formatR2, localizeDecimal, type Decimal } from "@/lib/number-format";
 import { PlotView, type PlotHandle, type Series } from "@/components/analysis/PlotView";
@@ -83,7 +83,6 @@ function Index() {
   const [yName, setYName] = useState<string | null>(null);
   const [font, setFont] = useState<keyof typeof FONTS>(DEFAULT_CHART.font);
   const [fontSize, setFontSize] = useState<number>(DEFAULT_CHART.fontSize);
-  const [palette, setPalette] = useState<keyof typeof PALETTES>(DEFAULT_CHART.palette);
   const [elementColors, setElementColors] = useState<ElementColors>({});
   const [lineWidth, setLineWidth] = useState<number>(DEFAULT_CHART.lineWidth);
   const [curveWidth, setCurveWidth] = useState<number>(DEFAULT_CHART.curveWidth);
@@ -164,15 +163,14 @@ function Index() {
   }, [table, numericCols, xIdx, yIdx, groupIdx, logX, logY, extraYs, allY]);
 
   const series: Series[] = useMemo(() => {
-    const colors = PALETTES[palette];
     return (
       plot?.groups.map((g, i) => ({
         ...g,
-        color: colors[i % colors.length] ?? "--chart-2",
+        color: PALETTE[i % PALETTE.length] ?? "--chart-2",
         fit: fitModel(model, g.xs, g.ys, degree),
       })) ?? []
     );
-  }, [plot, model, degree, palette]);
+  }, [plot, model, degree]);
 
   const colName = (i: number | null) => (i === null ? "" : (table?.columns[i]?.name ?? ""));
   const xLabel = xName ?? colName(xIdx);
@@ -419,7 +417,6 @@ function Index() {
                     ))}
                   </div>
                 </div>
-                <NumSelect label="Palette" value={palette} options={PALETTE_OPTIONS} onChange={(v) => setPalette(v as keyof typeof PALETTES)} />
               </Drawer>
               </div>
               </details>
@@ -540,10 +537,6 @@ const FONT_OPTIONS = [
   { v: "inter", label: "Inter" },
   { v: "mono", label: "IBM Plex Mono" },
 ];
-const PALETTE_OPTIONS = [
-  { v: "balanced", label: "Default" },
-  { v: "soft", label: "Soft" },
-  { v: "contrast", label: "High contrast" },];
 const POSITION_OPTIONS: { v: FitPosition; label: string }[] = [
   { v: "top-right", label: "Top right" },
   { v: "top-center", label: "Top center" },

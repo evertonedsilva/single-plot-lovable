@@ -23,16 +23,12 @@ export const POSITIONS = {
   'bottom-left': { x: 0.02, y: 0.02, xanchor: 'left', yanchor: 'bottom' },
 } as const;
 export type FitPosition = keyof typeof POSITIONS;
-export const PALETTES = {
-  // Default: 16 strong, distinct colors (the app's green first, then red, blue and black); defined in styles.css as --plot-ext-1..16.
-  balanced: Array.from({ length: 16 }, (_, i) => `--plot-ext-${i + 1}`),
-  soft: ['--plot-soft-1', '--plot-soft-2', '--plot-soft-3', '--plot-soft-4'],
-  contrast: ['--plot-contrast-1', '--plot-contrast-2', '--plot-contrast-3', '--plot-contrast-4'],
-};
+// 16 strong, distinct colors (the app's green first, then red, blue and black); defined in styles.css as --plot-ext-1..16.
+export const PALETTE = Array.from({ length: 16 }, (_, i) => `--plot-ext-${i + 1}`);
 export const DEFAULT_CHART = {
   bars: false, points: true, lines: false, showFit: true,
   font: 'arial', fontSize: 12, lineWidth: 2, curveWidth: 2, dotSize: 6, barWidth: 80,
-  palette: 'balanced', position: 'top-right',
+  position: 'top-right',
 } as const;
 // Preset colors (color-blind friendly, Okabe-Ito based) for the per-element options.
 export const COLOR_PRESETS = [

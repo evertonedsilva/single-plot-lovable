@@ -86,14 +86,6 @@
 
 :root {
   --radius: 0.5rem;
-  --plot-soft-1: oklch(0.65 0.09 180);
-  --plot-soft-2: oklch(0.73 0.1 45);
-  --plot-soft-3: oklch(0.68 0.08 260);
-  --plot-soft-4: oklch(0.78 0.11 90);
-  --plot-contrast-1: oklch(0.47 0.13 240);
-  --plot-contrast-2: oklch(0.61 0.19 35);
-  --plot-contrast-3: oklch(0.55 0.13 150);
-  --plot-contrast-4: oklch(0.68 0.15 85);
   /* Default palette (16 colors): app green (same as the title and shield), red, blue, black, orange, mauve, sky, gray, wine, brown, olive, pink, royal blue, dark green, purple, cyan */
   --plot-ext-1: oklch(0.48 0.09 180);
   --plot-ext-2: #e00000;
@@ -149,14 +141,6 @@
 
 .dark {
   color-scheme: dark;
-  --plot-soft-1: oklch(0.65 0.09 180);
-  --plot-soft-2: oklch(0.73 0.1 45);
-  --plot-soft-3: oklch(0.68 0.08 260);
-  --plot-soft-4: oklch(0.78 0.11 90);
-  --plot-contrast-1: oklch(0.47 0.13 240);
-  --plot-contrast-2: oklch(0.61 0.19 35);
-  --plot-contrast-3: oklch(0.55 0.13 150);
-  --plot-contrast-4: oklch(0.68 0.15 85);
   /* Default palette: the darkest colors are lightened so they stay visible on the dark background */
   --plot-ext-1: oklch(0.72 0.1 180);
   --plot-ext-2: #ff4d4d;
