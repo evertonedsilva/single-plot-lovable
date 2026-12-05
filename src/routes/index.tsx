@@ -358,7 +358,7 @@ function Index() {
                     <ColSelect
                       label={showX2 ? "X1" : "X"}
                       value={xIdx}
-                      cols={numericCols.filter((c) => !extraYs.includes(c.index))}
+                      cols={numericCols}
                       onChange={(v) => {
                         setXIdx(v);
                         setXName(null);
@@ -371,7 +371,7 @@ function Index() {
                       <ColSelect
                         label={showX2 ? "Y1" : "Y"}
                         value={yIdx}
-                        cols={numericCols.filter((c) => !extraXs.includes(c.index))}
+                        cols={numericCols}
                         onChange={(v) => {
                           setAllY(false);
                           setYIdx(v);
@@ -428,12 +428,7 @@ function Index() {
                               placeholder="Same as X1"
                               value={extraXs[k] ?? null}
                               disabled={false}
-                              cols={numericCols.filter(
-                                (c) =>
-                                  c.index !== xIdx &&
-                                  c.index !== yIdx &&
-                                  !extraYs.includes(c.index),
-                              )}
+                              cols={numericCols}
                               onChange={(v) =>
                                 setExtraXs((xs) => {
                                   const next = [...xs];
@@ -449,13 +444,7 @@ function Index() {
                             label={`Y${k + 2}`}
                             value={extraYs[k] ?? null}
                             disabled={false}
-                            cols={numericCols.filter(
-                              (c) =>
-                                c.index !== xIdx &&
-                                c.index !== yIdx &&
-                                !extraXs.includes(c.index) &&
-                                !extraYs.some((e, j) => j !== k && e === c.index),
-                            )}
+                            cols={numericCols}
                             onChange={(v) => {
                               setYName(null);
                               setExtraYs((e) => {
