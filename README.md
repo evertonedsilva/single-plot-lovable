@@ -29,7 +29,7 @@ does not load them from an external font service.
 **Plot**
 - Points, lines connecting the points, and bars (can be combined)
 - Several Y columns on the same plot (Y, Y2, Y3… up to 5), each with its own
-  color and fit, or **All columns** to plot every numeric column against X
+  color and fit, or **All others** to plot every numeric column except X
 - Split by a categorical column, with one color and one fit per group (can be
   combined with several Y columns: one series per column and group)
 - Series colors are picked automatically from 16 distinct colors; you can also
