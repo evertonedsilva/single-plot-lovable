@@ -6,23 +6,17 @@ import {
   ChartLine,
   ChartScatter,
   ChevronDown,
-  ClipboardPaste,
   Download,
-  Eye,
-  FlaskConical,
   Layers,
   Ruler,
   ShieldCheck,
   SlidersHorizontal,
-  Table,
   Tag,
-  Upload,
   Waypoints,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -49,10 +43,12 @@ import {
   type ElementColors,
   type FitPosition,
 } from "@/lib/chart-options";
-import { SAMPLE_DATA } from "@/lib/sample-data";
-import { formatR2, localizeDecimal, type Decimal } from "@/lib/number-format";
+import { type Decimal } from "@/lib/number-format";
 import { PlotView, type PlotHandle, type Series } from "@/components/analysis/PlotView";
-import { AbcIcon, DragIcon, ReadIcon } from "@/components/analysis/custom-icons";
+import { AbcIcon, ReadIcon } from "@/components/analysis/custom-icons";
+import { DataLoader } from "@/components/analysis/DataLoader";
+import { DataPreview } from "@/components/analysis/DataPreview";
+import { FitResult } from "@/components/analysis/FitResult";
 import {
   Check,
   ColorPicker,
@@ -228,15 +224,8 @@ function Index() {
   const xLabel = xName ?? colName(xIdx);
   const yLabel = yName ?? (allY ? "Value" : [yIdx, ...extraYs].map(colName).join(", "));
   const totalPoints = series.reduce((a, s) => a + s.xs.length, 0);
-  const failed = series.filter((s) => s.fit && !s.fit.ok);
   const hasData = !!(table && !table.error);
   const headerCount = opts?.headerLines ?? (opts?.header ? 1 : 0);
-
-  const fileButton = (
-    <Button variant="outline" size="sm" onClick={() => fileInput.current?.click()}>
-      <Upload /> Upload
-    </Button>
-  );
 
   return (
     <div className="min-h-screen bg-background">
@@ -270,83 +259,20 @@ function Index() {
             e.target.value = "";
           }}
         />
-        <section aria-label="Load data" className="space-y-3">
-          {hasData ? (
-            <div
-              onDragOver={(e) => {
-                e.preventDefault();
-                setDragging(true);
-              }}
-              onDragLeave={() => setDragging(false)}
-              onDrop={onDrop}
-              className="flex flex-wrap items-center gap-2"
-            >
-              <span
-                className={`inline-flex h-8 items-center rounded-md border-2 border-dashed px-3 text-sm font-semibold transition-colors ${dragging ? "border-primary bg-secondary" : "border-input bg-white text-black"}`}
-              >
-                Drop here
-              </span>
-              {fileButton}
-              <Button variant="outline" size="sm" onClick={() => setPasteOpen((v) => !v)}>
-                <ClipboardPaste /> Paste
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => loadText(SAMPLE_DATA, "Example data")}
-              >
-                <FlaskConical /> Example
-              </Button>
-              {source && (
-                <span className="min-w-0 truncate text-xs text-muted-foreground">{source}</span>
-              )}
-            </div>
-          ) : (
-            <div
-              onDragOver={(e) => {
-                e.preventDefault();
-                setDragging(true);
-              }}
-              onDragLeave={() => setDragging(false)}
-              onDrop={onDrop}
-              className={`mx-auto flex w-fit max-w-full flex-col items-center gap-6 rounded-lg border-2 border-dashed px-8 py-8 text-center transition-colors ${dragging ? "border-primary bg-secondary" : "border-input bg-card"}`}
-            >
-              <div className="flex flex-col items-center gap-2">
-                <DragIcon className="h-16 w-16 shrink-0 text-primary" />
-                <p className="text-2xl font-bold">Drop File Here</p>
-                <p className="text-sm text-muted-foreground">.csv, .txt or .tsv</p>
-              </div>
-              <div className="flex flex-wrap justify-center gap-2">
-                {fileButton}
-                <Button variant="outline" size="sm" onClick={() => setPasteOpen((v) => !v)}>
-                  <ClipboardPaste /> Paste
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => loadText(SAMPLE_DATA, "Example data")}
-                >
-                  <FlaskConical /> Example
-                </Button>
-              </div>
-            </div>
-          )}
-          {pasteOpen && (
-            <div className="space-y-2">
-              <Textarea
-                aria-label="Paste data"
-                value={pasteText}
-                onChange={(e) => setPasteText(e.target.value)}
-                placeholder="Paste your data here (for example, copied from a spreadsheet)"
-                className="h-32 font-mono text-xs"
-              />
-              <Button size="sm" onClick={() => loadText(pasteText, "Pasted data")}>
-                Use pasted data
-              </Button>
-            </div>
-          )}
-          {loadError && <ErrorBox>{loadError}</ErrorBox>}
-        </section>
+        <DataLoader
+          hasData={hasData}
+          source={source}
+          dragging={dragging}
+          setDragging={setDragging}
+          onDrop={onDrop}
+          onUpload={() => fileInput.current?.click()}
+          pasteOpen={pasteOpen}
+          setPasteOpen={setPasteOpen}
+          pasteText={pasteText}
+          setPasteText={setPasteText}
+          loadText={loadText}
+          loadError={loadError}
+        />
 
         {table?.error && <ErrorBox>{table.error}</ErrorBox>}
 
@@ -747,144 +673,21 @@ function Index() {
         )}
 
         {hasData && model !== "none" && series.length > 0 && (
-          <section className="min-w-0 rounded-lg border border-border bg-card">
-            <h2 className="border-b border-border px-5 py-3 text-sm font-semibold">
-              Fit result — {MODELS.find((m) => m.v === model)?.label}
-              {model === "poly" ? ` (degree ${degree})` : ""}
-            </h2>
-            {failed.length > 0 && (
-              <div className="px-5 pt-3">
-                <ErrorBox>
-                  Could not fit{" "}
-                  {failed.length === series.length ? "the curve" : `${failed.length} group(s)`}. No
-                  curve is shown for these cases.
-                </ErrorBox>
-              </div>
-            )}
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="text-left text-xs text-muted-foreground">
-                    {series.length > 1 && <th className="px-5 py-2 font-medium">Series</th>}
-                    <th className="px-5 py-2 font-medium">Equation</th>
-                    <th className="px-5 py-2 font-medium">R²</th>
-                    <th className="px-5 py-2 font-medium">n</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {series.map((s) => (
-                    <tr key={s.name} className="border-t border-border align-top">
-                      {series.length > 1 && (
-                        <td className="whitespace-nowrap px-5 py-2">
-                          <span
-                            className="mr-2 inline-block h-2.5 w-2.5 rounded-full"
-                            style={{ backgroundColor: elementColors.dots ?? `var(${s.color})` }}
-                          />
-                          {s.name}
-                        </td>
-                      )}
-                      {s.fit?.ok ? (
-                        <>
-                          <td className="px-5 py-2 font-mono text-xs">
-                            {localizeDecimal(s.fit.equation, decimal)}
-                            {s.fit.note && (
-                              <div className="mt-1 font-sans text-muted-foreground">
-                                {s.fit.note}
-                              </div>
-                            )}
-                          </td>
-                          <td className="px-5 py-2 font-mono text-xs">
-                            {formatR2(s.fit.r2, decimal)}
-                          </td>
-                        </>
-                      ) : (
-                        <td colSpan={2} className="px-5 py-2 text-xs text-destructive">
-                          <AlertTriangle className="mr-1 inline h-3.5 w-3.5" />
-                          {s.fit?.reason}
-                        </td>
-                      )}
-                      <td className="px-5 py-2 font-mono text-xs">{s.fit?.n ?? s.xs.length}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border px-5 py-3">
-              <Check id="showfit" label="Show on plot" checked={showFit} onChange={setShowFit} />
-              {showFit && (
-                <InlineField label="Position">
-                  <Select value={position} onValueChange={(v) => setPosition(v as FitPosition)}>
-                    <SelectTrigger className="h-8 w-44 bg-card" aria-label="Position">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {POSITION_OPTIONS.map((p) => (
-                        <SelectItem key={p.v} value={p.v}>
-                          {p.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </InlineField>
-              )}
-            </div>
-          </section>
+          <FitResult
+            series={series}
+            model={model}
+            modelLabel={MODELS.find((m) => m.v === model)?.label}
+            degree={degree}
+            elementColors={elementColors}
+            decimal={decimal}
+            showFit={showFit}
+            setShowFit={setShowFit}
+            position={position}
+            setPosition={setPosition}
+          />
         )}
 
-        {table && table.columns.length > 0 && (
-          <details className="group min-w-0 rounded-lg border border-border bg-card">
-            <summary className="flex cursor-pointer list-none flex-wrap items-center gap-2 px-4 py-3">
-              <span className="flex items-center gap-1">
-                <Eye className="h-6 w-6 text-foreground" aria-hidden />
-                <Table className="h-6 w-6 text-foreground" aria-hidden />
-              </span>
-              <span className="text-sm font-medium">Data</span>
-              <span className="text-xs text-muted-foreground">
-                ({table.rowCount} rows · {table.columns.length} columns)
-              </span>
-              <ChevronDown className="ml-auto h-4 w-4 text-muted-foreground transition-transform group-open:rotate-180" />
-            </summary>
-            <div className="overflow-x-auto border-t border-border">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr>
-                    {table.columns.map((c) => (
-                      <th
-                        key={c.index}
-                        className={`whitespace-nowrap border-b border-border px-3 py-2 text-left font-medium ${c.ignored ? "opacity-50" : ""}`}
-                      >
-                        <div>{c.name}</div>
-                        <div className="mt-0.5 font-mono text-[10px] font-normal text-muted-foreground">
-                          {c.ignored
-                            ? `ignored · ${c.ignoreReason}`
-                            : c.type === "numeric"
-                              ? "numeric"
-                              : c.type === "categorical"
-                                ? `categorical · ${c.distinct}`
-                                : "empty"}
-                        </div>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="font-mono text-xs">
-                  {table.dataRows.slice(0, 50).map((r, i) => (
-                    <tr key={i} className="border-b border-border last:border-b-0 even:bg-muted/40">
-                      {table.columns.map((c) => (
-                        <td
-                          key={c.index}
-                          className={`whitespace-nowrap px-3 py-1.5 ${c.type === "numeric" ? "text-right" : ""} ${c.ignored ? "opacity-50" : ""}`}
-                        >
-                          {r[c.index]}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </details>
-        )}
+        {table && table.columns.length > 0 && <DataPreview table={table} />}
       </main>
     </div>
   );
@@ -897,12 +700,4 @@ const FONT_OPTIONS = [
   { v: "georgia", label: "Georgia" },
   { v: "inter", label: "Inter" },
   { v: "mono", label: "IBM Plex Mono" },
-];
-const POSITION_OPTIONS: { v: FitPosition; label: string }[] = [
-  { v: "top-right", label: "Top right" },
-  { v: "top-center", label: "Top center" },
-  { v: "top-left", label: "Top left" },
-  { v: "bottom-right", label: "Bottom right" },
-  { v: "bottom-center", label: "Bottom center" },
-  { v: "bottom-left", label: "Bottom left" },
 ];
