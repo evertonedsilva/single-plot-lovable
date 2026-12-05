@@ -51,6 +51,8 @@ interface Props {
   setXName: (v: string) => void;
   yLabel: string;
   setYName: (v: string) => void;
+  /** Only the Read drawer, already open: for when the file could not be read. */
+  readOnly?: boolean;
 }
 
 /** The collapsible Options box: how the file is read, labels, scales and style. */
@@ -66,6 +68,7 @@ export function OptionsPanel({
   setXName,
   yLabel,
   setYName,
+  readOnly,
 }: Props) {
   const {
     title,
@@ -97,13 +100,13 @@ export function OptionsPanel({
   } = settings;
   return (
     <section aria-label="Options">
-      <details className="group/adv rounded-lg border border-border bg-card">
+      <details open={readOnly} className="group/adv rounded-lg border border-border bg-card">
         <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium">
           <SlidersHorizontal className="h-5 w-5 text-foreground" aria-hidden /> Options
           <ChevronDown className="ml-auto h-4 w-4 text-muted-foreground transition-transform group-open/adv:rotate-180" />
         </summary>
         <div className="space-y-2 rounded-b-lg border-t border-border bg-muted px-4 py-3">
-          <Drawer title="Read" icon={<ReadIcon className="text-foreground" />}>
+          <Drawer title="Read" icon={<ReadIcon className="text-foreground" />} open={readOnly}>
             <LabeledSelect
               label="Delimiter"
               value={opts.delimiter}
@@ -132,147 +135,154 @@ export function OptionsPanel({
               }}
             />
           </Drawer>
-          <Drawer title="Labels" icon={<Tag className="h-5 w-5 text-foreground" aria-hidden />}>
-            <InlineField label="Plot title">
-              <Input
-                aria-label="Plot title"
-                className="w-44"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="No title"
-              />
-            </InlineField>
-            <InlineField label="X label">
-              <Input
-                aria-label="X label"
-                className="w-44"
-                value={xLabel}
-                onChange={(e) => setXName(e.target.value)}
-              />
-            </InlineField>
-            <InlineField label="Y label">
-              <Input
-                aria-label="Y label"
-                className="w-44"
-                value={yLabel}
-                onChange={(e) => setYName(e.target.value)}
-              />
-            </InlineField>
-          </Drawer>
-          <Drawer title="Scales" icon={<Ruler className="h-5 w-5 text-foreground" aria-hidden />}>
-            <SizeInput label="Width" axis="x" value={plotWidth} onChange={setPlotWidth} />
-            <SizeInput label="Height" axis="y" value={plotHeight} onChange={setPlotHeight} />
-            <InlineField
-              label={
-                <>
-                  Split by
-                  <Layers className="h-5 w-5 text-foreground" aria-hidden />
-                </>
-              }
-            >
-              <Select
-                value={groupIdx === null ? NONE : String(groupIdx)}
-                onValueChange={(v) => setGroupIdx(v === NONE ? null : Number(v))}
-              >
-                <SelectTrigger className="bg-card" aria-label="Split by">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value={NONE}>No grouping</SelectItem>
-                  {groupCols.map((c) => (
-                    <SelectItem key={c.index} value={String(c.index)}>
-                      {c.name} ({c.distinct} values)
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </InlineField>
-            <div className="flex items-center gap-x-6">
-              <Check id="logx" label="Log X" checked={logX} onChange={setLogX} />
-              <Check id="logy" label="Log Y" checked={logY} onChange={setLogY} />
-            </div>
-          </Drawer>
-          <Drawer title="Style" icon={<AbcIcon />}>
-            <LabeledSelect
-              label="Font"
-              value={font}
-              options={FONT_OPTIONS}
-              onChange={(v) => setFont(v as keyof typeof FONTS)}
-            />
-            <LabeledSelect
-              label="Font size"
-              value={String(fontSize)}
-              options={range(8, 20).map((n) => ({ v: String(n), label: String(n) }))}
-              onChange={(v) => setFontSize(Number(v))}
-            />
-            <LabeledSelect
-              label="Number format"
-              value={decimal}
-              options={[
-                { v: ".", label: "EN ( . )" },
-                { v: ",", label: "PT ( , )" },
-              ]}
-              onChange={(v) => setDecimal(v as Decimal)}
-            />
-            <div className="space-y-1.5 col-span-full">
-              <Label className="text-xs">Size:</Label>
-              <div className={`grid gap-2 ${OPTION_GRID}`}>
-                <LabeledSelect
-                  label="Dots"
-                  value={String(dotSize)}
-                  options={DOT_SIZES.map((n) => ({ v: String(n), label: `${n} px` }))}
-                  onChange={(v) => setDotSize(Number(v))}
-                />
-                <LabeledSelect
-                  label="Bars"
-                  value={String(barWidth)}
-                  options={[10, 20, 40, 60, 80, 100].map((n) => ({
-                    v: String(n),
-                    label: `${n}%`,
-                  }))}
-                  onChange={(v) => setBarWidth(Number(v))}
-                />
-                <LabeledSelect
-                  label="Link"
-                  value={String(lineWidth)}
-                  options={LINE_SIZES.map((n) => ({ v: String(n), label: `${n} px` }))}
-                  onChange={(v) => setLineWidth(Number(v))}
-                />
-                <LabeledSelect
-                  label="Curve"
-                  value={String(curveWidth)}
-                  options={LINE_SIZES.map((n) => ({ v: String(n), label: `${n} px` }))}
-                  onChange={(v) => setCurveWidth(Number(v))}
-                />
-              </div>
-            </div>
-            <div className="space-y-1.5 col-span-full">
-              <Label className="text-xs">Color:</Label>
-              <div className={`grid gap-2 ${OPTION_GRID}`}>
-                {(
-                  [
-                    ["dots", "Dots"],
-                    ["bars", "Bars"],
-                    ["lines", "Link"],
-                    ["curve", "Curve"],
-                  ] as const
-                ).map(([key, label]) => (
-                  <ColorPicker
-                    key={key}
-                    label={label}
-                    value={elementColors[key]}
-                    disabled={false}
-                    onChange={(hex) =>
-                      setElementColors((c) => {
-                        const { [key]: _removed, ...rest } = c;
-                        return hex ? { ...rest, [key]: hex } : rest;
-                      })
-                    }
+          {!readOnly && (
+            <>
+              <Drawer title="Labels" icon={<Tag className="h-5 w-5 text-foreground" aria-hidden />}>
+                <InlineField label="Plot title">
+                  <Input
+                    aria-label="Plot title"
+                    className="w-44"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                    placeholder="No title"
                   />
-                ))}
-              </div>
-            </div>
-          </Drawer>
+                </InlineField>
+                <InlineField label="X label">
+                  <Input
+                    aria-label="X label"
+                    className="w-44"
+                    value={xLabel}
+                    onChange={(e) => setXName(e.target.value)}
+                  />
+                </InlineField>
+                <InlineField label="Y label">
+                  <Input
+                    aria-label="Y label"
+                    className="w-44"
+                    value={yLabel}
+                    onChange={(e) => setYName(e.target.value)}
+                  />
+                </InlineField>
+              </Drawer>
+              <Drawer
+                title="Scales"
+                icon={<Ruler className="h-5 w-5 text-foreground" aria-hidden />}
+              >
+                <SizeInput label="Width" axis="x" value={plotWidth} onChange={setPlotWidth} />
+                <SizeInput label="Height" axis="y" value={plotHeight} onChange={setPlotHeight} />
+                <InlineField
+                  label={
+                    <>
+                      Split by
+                      <Layers className="h-5 w-5 text-foreground" aria-hidden />
+                    </>
+                  }
+                >
+                  <Select
+                    value={groupIdx === null ? NONE : String(groupIdx)}
+                    onValueChange={(v) => setGroupIdx(v === NONE ? null : Number(v))}
+                  >
+                    <SelectTrigger className="bg-card" aria-label="Split by">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={NONE}>No grouping</SelectItem>
+                      {groupCols.map((c) => (
+                        <SelectItem key={c.index} value={String(c.index)}>
+                          {c.name} ({c.distinct} values)
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </InlineField>
+                <div className="flex items-center gap-x-6">
+                  <Check id="logx" label="Log X" checked={logX} onChange={setLogX} />
+                  <Check id="logy" label="Log Y" checked={logY} onChange={setLogY} />
+                </div>
+              </Drawer>
+              <Drawer title="Style" icon={<AbcIcon />}>
+                <LabeledSelect
+                  label="Font"
+                  value={font}
+                  options={FONT_OPTIONS}
+                  onChange={(v) => setFont(v as keyof typeof FONTS)}
+                />
+                <LabeledSelect
+                  label="Font size"
+                  value={String(fontSize)}
+                  options={range(8, 20).map((n) => ({ v: String(n), label: String(n) }))}
+                  onChange={(v) => setFontSize(Number(v))}
+                />
+                <LabeledSelect
+                  label="Number format"
+                  value={decimal}
+                  options={[
+                    { v: ".", label: "EN ( . )" },
+                    { v: ",", label: "PT ( , )" },
+                  ]}
+                  onChange={(v) => setDecimal(v as Decimal)}
+                />
+                <div className="space-y-1.5 col-span-full">
+                  <Label className="text-xs">Size:</Label>
+                  <div className={`grid gap-2 ${OPTION_GRID}`}>
+                    <LabeledSelect
+                      label="Dots"
+                      value={String(dotSize)}
+                      options={DOT_SIZES.map((n) => ({ v: String(n), label: `${n} px` }))}
+                      onChange={(v) => setDotSize(Number(v))}
+                    />
+                    <LabeledSelect
+                      label="Bars"
+                      value={String(barWidth)}
+                      options={[10, 20, 40, 60, 80, 100].map((n) => ({
+                        v: String(n),
+                        label: `${n}%`,
+                      }))}
+                      onChange={(v) => setBarWidth(Number(v))}
+                    />
+                    <LabeledSelect
+                      label="Link"
+                      value={String(lineWidth)}
+                      options={LINE_SIZES.map((n) => ({ v: String(n), label: `${n} px` }))}
+                      onChange={(v) => setLineWidth(Number(v))}
+                    />
+                    <LabeledSelect
+                      label="Curve"
+                      value={String(curveWidth)}
+                      options={LINE_SIZES.map((n) => ({ v: String(n), label: `${n} px` }))}
+                      onChange={(v) => setCurveWidth(Number(v))}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1.5 col-span-full">
+                  <Label className="text-xs">Color:</Label>
+                  <div className={`grid gap-2 ${OPTION_GRID}`}>
+                    {(
+                      [
+                        ["dots", "Dots"],
+                        ["bars", "Bars"],
+                        ["lines", "Link"],
+                        ["curve", "Curve"],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <ColorPicker
+                        key={key}
+                        label={label}
+                        value={elementColors[key]}
+                        disabled={false}
+                        onChange={(hex) =>
+                          setElementColors((c) => {
+                            const { [key]: _removed, ...rest } = c;
+                            return hex ? { ...rest, [key]: hex } : rest;
+                          })
+                        }
+                      />
+                    ))}
+                  </div>
+                </div>
+              </Drawer>
+            </>
+          )}
         </div>
       </details>
     </section>

@@ -249,7 +249,7 @@ function Index() {
           }}
         />
         <DataLoader
-          hasData={hasData}
+          hasData={!!table}
           source={source}
           dragging={dragging}
           setDragging={setDragging}
@@ -482,6 +482,29 @@ function Index() {
               setXName={setXName}
               yLabel={yLabel}
               setYName={setYName}
+            />
+          </>
+        )}
+
+        {table?.error && opts && (
+          <>
+            <div
+              aria-label="Empty plot"
+              className="h-80 min-w-0 rounded-lg border border-border bg-card"
+            />
+            <OptionsPanel
+              settings={settings}
+              opts={opts}
+              changeOpts={changeOpts}
+              headerCount={headerCount}
+              groupCols={groupCols}
+              groupIdx={groupIdx}
+              setGroupIdx={setGroupIdx}
+              xLabel={xLabel}
+              setXName={setXName}
+              yLabel={yLabel}
+              setYName={setYName}
+              readOnly
             />
           </>
         )}

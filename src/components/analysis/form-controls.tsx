@@ -63,14 +63,17 @@ export const OPTION_GRID = "grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]";
 export function Drawer({
   title,
   icon,
+  open,
   children,
 }: {
   title: string;
   icon?: React.ReactNode;
+  /** Starts open. */
+  open?: boolean | undefined;
   children: React.ReactNode;
 }) {
   return (
-    <details className="group rounded-lg border border-border bg-card">
+    <details open={open} className="group rounded-lg border border-border bg-card">
       <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-[500]">
         <ChevronRight className="h-3.5 w-3.5 text-muted-foreground transition-transform group-open:rotate-90" />
         {icon}
