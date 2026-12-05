@@ -77,7 +77,7 @@ export function Drawer({
         {title}
       </summary>
       <div
-        className={`grid gap-2 border-t border-border px-3 py-2.5 ${OPTION_GRID} [&_*]:font-[500]! [&_label]:text-[11px] [&_button[role=combobox]]:h-7 [&_button[role=combobox]]:w-40 [&_button[role=combobox]]:text-xs [&_input]:h-7 [&_input]:text-xs [&_input]:md:text-xs`}
+        className={`grid gap-2 rounded-b-lg border-t border-border bg-muted px-3 py-2.5 ${OPTION_GRID} [&_*]:font-[500]! [&_label]:text-[11px] [&_button[role=combobox]]:h-7 [&_button[role=combobox]]:w-40 [&_button[role=combobox]]:text-xs [&_input]:h-7 [&_input]:text-xs [&_input]:md:text-xs`}
       >
         {children}
       </div>

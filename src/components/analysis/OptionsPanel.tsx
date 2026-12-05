@@ -102,7 +102,7 @@ export function OptionsPanel({
           <SlidersHorizontal className="h-5 w-5 text-foreground" aria-hidden /> Options
           <ChevronDown className="ml-auto h-4 w-4 text-muted-foreground transition-transform group-open/adv:rotate-180" />
         </summary>
-        <div className="space-y-2 border-t border-border px-4 py-3">
+        <div className="space-y-2 rounded-b-lg border-t border-border bg-muted px-4 py-3">
           <Drawer title="Read" icon={<ReadIcon className="text-foreground" />}>
             <LabeledSelect
               label="Delimiter"

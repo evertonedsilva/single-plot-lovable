@@ -57,7 +57,7 @@ export function DataLoader({
           <span
             className={`inline-flex h-8 items-center rounded-md border-2 border-dashed px-3 text-sm font-semibold transition-colors ${dragging ? "border-primary bg-secondary" : "border-input bg-white text-black"}`}
           >
-            Drop here
+            Drop file here
           </span>
           {fileButton}
           <Button variant="outline" size="sm" onClick={() => setPasteOpen((v) => !v)}>
@@ -82,7 +82,7 @@ export function DataLoader({
         >
           <div className="flex flex-col items-center gap-2">
             <DragIcon className="h-16 w-16 shrink-0 text-primary" />
-            <p className="text-2xl font-bold">Drop File Here</p>
+            <p className="text-2xl font-bold">Drop file here</p>
             <p className="text-sm text-muted-foreground">.csv, .txt or .tsv</p>
           </div>
           <div className="flex flex-wrap justify-center gap-2">
