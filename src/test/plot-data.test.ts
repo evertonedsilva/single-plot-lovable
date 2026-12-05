@@ -24,6 +24,17 @@ describe("plot data", () => {
     const same = buildPlotData(table, 1, 2, null, false, false, [3], [null]);
     expect(same.groups[1]?.xs).toEqual([1, 2, 4]);
   });
+  it("mixes extra Y columns that use their own X with ones that use the main X", () => {
+    const four = "t;a;b;c\n1;10;5;7\n2;20;6;8\n3;30;7;9\n";
+    const tbl = buildTable(four, detectOptions(four));
+    const first = buildPlotData(tbl, 0, 1, null, false, false, [2, 3], [null, 1]);
+    expect(first.groups.map((g) => g.name)).toEqual(["a", "b", "c"]);
+    expect(first.groups[1]?.xs).toEqual([1, 2, 3]);
+    expect(first.groups[2]?.xs).toEqual([10, 20, 30]);
+    const second = buildPlotData(tbl, 0, 1, null, false, false, [2, 3], [1, null]);
+    expect(second.groups[1]?.xs).toEqual([10, 20, 30]);
+    expect(second.groups[2]?.xs).toEqual([1, 2, 3]);
+  });
   it("combines Split by with extra Y columns: one series per column and group", () => {
     const d = buildPlotData(table, 1, 2, 0, false, false, [3]);
     expect(d.groups.map((g) => g.name)).toEqual(["a · x", "a · y", "b · x", "b · y"]);
