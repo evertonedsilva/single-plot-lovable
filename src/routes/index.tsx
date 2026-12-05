@@ -651,7 +651,7 @@ function Index() {
                     title="Scales"
                     icon={<Ruler className="h-5 w-5 text-foreground" aria-hidden />}
                   >
-                    <div className="flex flex-wrap items-center gap-x-16 gap-y-2 sm:col-span-3">
+                    <div className="flex flex-wrap items-center gap-x-16 gap-y-2 col-span-full">
                       <SizeInput label="Width" axis="x" value={plotWidth} onChange={setPlotWidth} />
                       <SizeInput
                         label="Height"
@@ -712,7 +712,7 @@ function Index() {
                       ]}
                       onChange={(v) => setDecimal(v as Decimal)}
                     />
-                    <div className="space-y-1.5 sm:col-span-3">
+                    <div className="space-y-1.5 col-span-full">
                       <Label className="text-xs text-muted-foreground">Size:</Label>
                       <div className="flex flex-wrap gap-x-6 gap-y-2">
                         <LabeledSelect
@@ -744,7 +744,7 @@ function Index() {
                         />
                       </div>
                     </div>
-                    <div className="space-y-1.5 sm:col-span-3">
+                    <div className="space-y-1.5 col-span-full">
                       <Label className="text-xs text-muted-foreground">Color:</Label>
                       <div className="flex flex-wrap gap-x-6 gap-y-2">
                         {(
@@ -954,7 +954,7 @@ function Drawer({
         {icon}
         {title}
       </summary>
-      <div className="grid gap-2 border-t border-border px-3 py-2.5 sm:grid-cols-3 [&_*]:font-[500]! [&_label]:text-[11px] [&_button[role=combobox]]:h-7 [&_button[role=combobox]]:w-40 [&_button[role=combobox]]:text-xs [&_input]:h-7 [&_input]:text-xs [&_input]:md:text-xs">
+      <div className="grid gap-2 border-t border-border px-3 py-2.5 grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] [&_*]:font-[500]! [&_label]:text-[11px] [&_button[role=combobox]]:h-7 [&_button[role=combobox]]:w-40 [&_button[role=combobox]]:text-xs [&_input]:h-7 [&_input]:text-xs [&_input]:md:text-xs">
         {children}
       </div>
     </details>
