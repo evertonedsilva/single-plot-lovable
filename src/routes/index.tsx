@@ -57,6 +57,16 @@ function Field({ label, icon, large, children }: { label: string; icon?: React.R
   );
 }
 
+/** Label and control on the same line. */
+function InlineField({ label, children }: { label: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <Label className="flex shrink-0 items-center gap-1.5 text-sm font-normal">{label}</Label>
+      {children}
+    </div>
+  );
+}
+
 function Index() {
   const [text, setText] = useState("");
   const [source, setSource] = useState<string | null>(null);
@@ -307,28 +317,26 @@ function Index() {
                           return next;
                         });
                       }} />
-                  ))}                </div>
+                  ))}
+                </div>
                 <div className="space-y-1">
                   <Check id="bars" label="Bars" icon={<ChartColumn className="h-8 w-8 text-foreground" aria-hidden />} checked={bars} onChange={setBars} />
                   <Check id="points" label="Dots" icon={<ChartScatter className="h-8 w-8 text-foreground" aria-hidden />} checked={points} onChange={setPoints} />
                   <Check id="lines" label="Link Dots" icon={<Waypoints className="h-8 w-8 text-foreground" aria-hidden />} checked={lines} onChange={setLines} />
                 </div>
-                <div className="flex min-w-0 items-center gap-2">
-                  <Label className="flex shrink-0 items-center gap-1.5 text-sm font-normal">
-                    Curve<span className="inline-flex items-center"><ChartLine className="h-8 w-8 text-foreground" aria-hidden />:</span>
-                  </Label>
+                <InlineField label={<>Curve<span className="inline-flex items-center"><ChartLine className="h-8 w-8 text-foreground" aria-hidden />:</span></>}>
                   <Select value={model} onValueChange={(v) => setModel(v as ModelKind)}>
                     <SelectTrigger className="min-w-0 flex-1 bg-card" aria-label="Curve"><SelectValue /></SelectTrigger>
                     <SelectContent>{MODELS.map((m) => <SelectItem key={m.v} value={m.v}>{m.label}</SelectItem>)}</SelectContent>
                   </Select>
-                </div>
+                </InlineField>
                 {model === "poly" && (
-                  <Field label="Degree">
+                  <InlineField label="Degree">
                     <Select value={String(degree)} onValueChange={(v) => setDegree(Number(v))}>
-                      <SelectTrigger className="bg-card" aria-label="Polynomial degree"><SelectValue /></SelectTrigger>
+                      <SelectTrigger className="min-w-0 flex-1 bg-card" aria-label="Polynomial degree"><SelectValue /></SelectTrigger>
                       <SelectContent>{[2, 3, 4, 5, 6].map((d) => <SelectItem key={d} value={String(d)}>{d}</SelectItem>)}</SelectContent>
                     </Select>
-                  </Field>
+                  </InlineField>
                 )}
                 <div className="grid grid-cols-2 gap-2">
                   <Button size="sm" variant="outline" onClick={() => plotRef.current?.downloadPng()}>
@@ -349,27 +357,12 @@ function Index() {
               </summary>
               <div className="space-y-2 border-t border-border px-4 py-3">
               <Drawer title="Read" icon={<ReadIcon className="text-foreground" />}>
-                <Field label="Delimiter">
-                  <Select value={opts.delimiter} onValueChange={(v) => changeOpts({ delimiter: v as Delimiter })}>
-                    <SelectTrigger className="bg-card" aria-label="Delimiter"><SelectValue /></SelectTrigger>
-                    <SelectContent>{DELIMS.map((d) => <SelectItem key={d.label} value={d.v}>{d.label}</SelectItem>)}</SelectContent>
-                  </Select>
-                </Field>
-                <Field label="Decimal">
-                  <Select value={opts.decimal} onValueChange={(v) => changeOpts({ decimal: v as DecimalSep })}>
-                    <SelectTrigger className="bg-card" aria-label="Decimal"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value=".">Dot (1.5)</SelectItem>
-                      <SelectItem value=",">Comma (1,5)</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </Field>
-                <Field label="Header rows">
-                  <Select value={String(headerCount)} onValueChange={(v) => { const n = Number(v); changeOpts({ header: n > 0, headerLines: n }); }}>
-                    <SelectTrigger className="bg-card" aria-label="Header rows"><SelectValue /></SelectTrigger>
-                    <SelectContent>{Array.from({ length: Math.max(11, headerCount + 1) }, (_, n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}</SelectContent>
-                  </Select>
-                </Field>
+                <LabeledSelect label="Delimiter" value={opts.delimiter} options={DELIMS}
+                  onChange={(v) => changeOpts({ delimiter: v as Delimiter })} />
+                <LabeledSelect label="Decimal" value={opts.decimal} options={[{ v: ".", label: "Dot (1.5)" }, { v: ",", label: "Comma (1,5)" }]}
+                  onChange={(v) => changeOpts({ decimal: v as DecimalSep })} />
+                <LabeledSelect label="Header rows" value={String(headerCount)} options={range(0, Math.max(10, headerCount)).map((n) => ({ v: String(n), label: String(n) }))}
+                  onChange={(v) => { const n = Number(v); changeOpts({ header: n > 0, headerLines: n }); }} />
               </Drawer>
               <Drawer title="Labels" icon={<Tag className="h-5 w-5 text-foreground" aria-hidden />}>
                 <Field label="Plot title"><Input aria-label="Plot title" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="No title" /></Field>
@@ -377,32 +370,35 @@ function Index() {
                 <Field label="Y label"><Input aria-label="Y label" value={yLabel} onChange={(e) => setYName(e.target.value)} /></Field>
               </Drawer>
               <Drawer title="Scales" icon={<Ruler className="h-5 w-5 text-foreground" aria-hidden />}>
-                <Field label="Split by" icon={<Layers className="h-3.5 w-3.5 text-foreground" aria-hidden />}>
+                <div className="flex flex-wrap items-center gap-x-16 gap-y-2 sm:col-span-3">
+                  <SizeInput label="Width" axis="x" value={plotWidth} onChange={setPlotWidth} />
+                  <SizeInput label="Height" axis="y" value={plotHeight} onChange={setPlotHeight} />
+                </div>
+                <InlineField label={<>Split by<Layers className="h-3.5 w-3.5 text-foreground" aria-hidden /></>}>
                   <Select value={groupIdx === null ? NONE : String(groupIdx)} onValueChange={(v) => setGroupIdx(v === NONE ? null : Number(v))}>
                     <SelectTrigger className="bg-card" aria-label="Split by"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value={NONE}>No grouping</SelectItem>
                       {groupCols.map((c) => <SelectItem key={c.index} value={String(c.index)}>{c.name} ({c.distinct} values)</SelectItem>)}
                     </SelectContent>
-                  </Select>                </Field>
-                <div className="flex items-end pb-2"><Check id="logx" label="Log X" checked={logX} onChange={setLogX} /></div>
-                <div className="flex items-end pb-2"><Check id="logy" label="Log Y" checked={logY} onChange={setLogY} /></div>
-                <div className="grid grid-cols-2 gap-3 sm:col-span-3">
-                  <SizeInput label="Width" axis="x" value={plotWidth} onChange={setPlotWidth} />
-                  <SizeInput label="Height" axis="y" value={plotHeight} onChange={setPlotHeight} />
+                  </Select>
+                </InlineField>
+                <div className="flex flex-wrap items-center gap-x-6 gap-y-1 sm:col-span-3">
+                  <Check id="logx" label="Log X" checked={logX} onChange={setLogX} />
+                  <Check id="logy" label="Log Y" checked={logY} onChange={setLogY} />
                 </div>
               </Drawer>
               <Drawer title="Style" icon={<AbcIcon />}>
-                <NumSelect label="Font" value={font} options={FONT_OPTIONS} onChange={(v) => setFont(v as keyof typeof FONTS)} />
-                <NumSelect label="Font size" value={String(fontSize)} options={range(8, 20).map((n) => ({ v: String(n), label: String(n) }))} onChange={(v) => setFontSize(Number(v))} />
-                <NumSelect label="Graphic Language" value={decimal} options={[{ v: ".", label: "English" }, { v: ",", label: "Portuguese" }]} onChange={(v) => setDecimal(v as Decimal)} />
+                <LabeledSelect label="Font" value={font} options={FONT_OPTIONS} onChange={(v) => setFont(v as keyof typeof FONTS)} />
+                <LabeledSelect label="Font size" value={String(fontSize)} options={range(8, 20).map((n) => ({ v: String(n), label: String(n) }))} onChange={(v) => setFontSize(Number(v))} />
+                <LabeledSelect label="Graphic language" value={decimal} options={[{ v: ".", label: "English" }, { v: ",", label: "Portuguese" }]} onChange={(v) => setDecimal(v as Decimal)} />
                 <div className="space-y-1.5 sm:col-span-3">
                   <Label className="text-xs text-muted-foreground">Size:</Label>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                    <NumSelect label="Dot" value={String(dotSize)} options={DOT_SIZES.map((n) => ({ v: String(n), label: `${n} px` }))} onChange={(v) => setDotSize(Number(v))} />
-                    <NumSelect label="Bar" value={String(barWidth)} options={[10, 20, 40, 60, 80, 100].map((n) => ({ v: String(n), label: `${n}%` }))} onChange={(v) => setBarWidth(Number(v))} />
-                    <NumSelect label="Link" value={String(lineWidth)} options={LINE_SIZES.map((n) => ({ v: String(n), label: `${n} px` }))} onChange={(v) => setLineWidth(Number(v))} />
-                    <NumSelect label="Curve" value={String(curveWidth)} options={LINE_SIZES.map((n) => ({ v: String(n), label: `${n} px` }))} onChange={(v) => setCurveWidth(Number(v))} />
+                    <LabeledSelect label="Dots" value={String(dotSize)} options={DOT_SIZES.map((n) => ({ v: String(n), label: `${n} px` }))} onChange={(v) => setDotSize(Number(v))} />
+                    <LabeledSelect label="Bars" value={String(barWidth)} options={[10, 20, 40, 60, 80, 100].map((n) => ({ v: String(n), label: `${n}%` }))} onChange={(v) => setBarWidth(Number(v))} />
+                    <LabeledSelect label="Link" value={String(lineWidth)} options={LINE_SIZES.map((n) => ({ v: String(n), label: `${n} px` }))} onChange={(v) => setLineWidth(Number(v))} />
+                    <LabeledSelect label="Curve" value={String(curveWidth)} options={LINE_SIZES.map((n) => ({ v: String(n), label: `${n} px` }))} onChange={(v) => setCurveWidth(Number(v))} />
                   </div>
                 </div>
                 <div className="space-y-1.5 sm:col-span-3">
@@ -474,13 +470,12 @@ function Index() {
             <div className="flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border px-5 py-3">
               <Check id="showfit" label="Show on plot" checked={showFit} onChange={setShowFit} />
               {showFit && (
-                <div className="flex items-center gap-2">
-                  <Label className="text-sm font-normal">Position</Label>
+                <InlineField label="Position">
                   <Select value={position} onValueChange={(v) => setPosition(v as FitPosition)}>
                     <SelectTrigger className="h-8 w-44 bg-card" aria-label="Position"><SelectValue /></SelectTrigger>
                     <SelectContent>{POSITION_OPTIONS.map((p) => <SelectItem key={p.v} value={p.v}>{p.label}</SelectItem>)}</SelectContent>
                   </Select>
-                </div>
+                </InlineField>
               )}
             </div>
           </section>
@@ -554,7 +549,7 @@ function Drawer({ title, icon, children }: { title: string; icon?: React.ReactNo
         {icon}
         {title}
       </summary>
-      <div className="grid gap-2 border-t border-border px-3 py-2.5 sm:grid-cols-3 [&_*]:font-[500]! [&_label]:text-[11px] [&_button[role=combobox]]:h-7 [&_button[role=combobox]]:text-xs [&_input]:h-7 [&_input]:text-xs [&_input]:md:text-xs">{children}</div>
+      <div className="grid gap-2 border-t border-border px-3 py-2.5 sm:grid-cols-3 [&_*]:font-[500]! [&_label]:text-[11px] [&_button[role=combobox]]:h-7 [&_button[role=combobox]]:w-40 [&_button[role=combobox]]:text-xs [&_input]:h-7 [&_input]:text-xs [&_input]:md:text-xs">{children}</div>
     </details>
   );
 }
@@ -585,7 +580,7 @@ function SizeInput({ label, axis, value, onChange }: { label: string; axis: "x" 
       <PlotSizeIcon axis={axis} className="h-7 w-7 text-foreground" />
       <Label className="shrink-0">{label}</Label>
       <Input aria-label={`${label} (px)`} inputMode="numeric" autoComplete="off" placeholder="Auto" title={`${limits.min} to ${limits.max} px`}
-        className="min-w-0 flex-1 bg-card" value={text}
+        className="w-20 shrink-0 bg-card" value={text}
         onChange={(e) => setText(e.target.value.replace(/\D/g, "").slice(0, 4))}
         onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") commit(); }} />
       <span className="shrink-0 text-xs text-muted-foreground">px</span>
@@ -601,8 +596,8 @@ function ColorPicker({ label, value, disabled, onChange }: { label: string; valu
   return (
     <Field label={label}>
       {/* Plain dropdown (not a floating popover) so it always opens downwards and scrolls with the page. */}
-      <div className="relative">
-        <button type="button" disabled={disabled} aria-label={`${label}: ${current?.name ?? "Palette"}`}
+      <div className="relative w-40">
+        <button type="button" disabled={disabled} aria-label={`${label}: ${current?.name ?? "Automatic"}`}
           aria-expanded={open} onClick={() => setOpen((v) => !v)}
           className="flex h-7 w-full items-center gap-2 rounded-md border border-input bg-card p-1 pr-2 disabled:opacity-50">
           <span className="h-full flex-1 rounded-sm" style={value ? { backgroundColor: value } : { background: RAINBOW }} />
@@ -612,7 +607,7 @@ function ColorPicker({ label, value, disabled, onChange }: { label: string; valu
         {open && (
           <div className="absolute left-0 top-full z-50 mt-1 w-full min-w-28 rounded-md border border-border bg-popover p-1.5 shadow-md">
             <div className="flex flex-col">
-              <button type="button" title="Palette" aria-label={`${label}: Palette`} aria-pressed={!value}
+              <button type="button" title="Automatic" aria-label={`${label}: Automatic`} aria-pressed={!value}
                 onClick={() => { onChange(null); setOpen(false); }} style={{ background: RAINBOW }}
                 className={`h-4 w-full rounded-sm ${!value ? "border-2 border-foreground" : "border border-popover"}`} />
               {COLOR_PRESETS.map((c) => (
@@ -628,7 +623,8 @@ function ColorPicker({ label, value, disabled, onChange }: { label: string; valu
   );
 }
 
-function NumSelect({ label, value, options, onChange }: { label: string; value: string; options: { v: string; label: string }[]; onChange: (v: string) => void }) {
+/** Labeled dropdown (label above) from a list of { v, label } options. */
+function LabeledSelect({ label, value, options, onChange }: { label: string; value: string; options: { v: string; label: string }[]; onChange: (v: string) => void }) {
   return (
     <Field label={label}>
       <Select value={value} onValueChange={onChange}>
