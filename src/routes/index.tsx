@@ -87,6 +87,15 @@ function ColRow({ spacer, children }: { spacer: boolean; children: ReactNode }) 
   );
 }
 
+/** Reads the bytes as UTF-8; if they are not valid UTF-8 (e.g. Excel files), reads them as Windows-1252. */
+function decodeText(buffer: ArrayBuffer): string {
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(buffer);
+  } catch {
+    return new TextDecoder("windows-1252").decode(buffer);
+  }
+}
+
 function Index() {
   const [text, setText] = useState("");
   const [source, setSource] = useState<string | null>(null);
@@ -204,9 +213,9 @@ function Index() {
       return;
     }
     const reader = new FileReader();
-    reader.onload = () => loadText(String(reader.result ?? ""), f.name);
+    reader.onload = () => loadText(decodeText(reader.result as ArrayBuffer), f.name);
     reader.onerror = () => setLoadError("Could not read the file.");
-    reader.readAsText(f);
+    reader.readAsArrayBuffer(f);
   };
 
   const onDrop = (e: DragEvent) => {
