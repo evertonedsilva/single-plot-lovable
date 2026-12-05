@@ -362,7 +362,6 @@ function Index() {
                       onChange={(v) => {
                         setXIdx(v);
                         setXName(null);
-                        setExtraXs((xs) => xs.map((i) => (i === v ? null : i)));
                       }}
                     />
                   </ColRow>
@@ -376,8 +375,6 @@ function Index() {
                           setAllY(false);
                           setYIdx(v);
                           setYName(null);
-                          setExtraXs(extraXs.filter((_, j) => extraYs[j] !== v));
-                          setExtraYs((e) => e.filter((i) => i !== v));
                         }}
                         {...(numericCols.length >= 3
                           ? {
