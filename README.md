@@ -29,10 +29,11 @@ does not load them from an external font service.
 **Plot**
 - Points, lines connecting the points, and bars (can be combined)
 - Several Y columns on the same plot (Y, Y2, Y3… up to 5), each with its own
-  color and fit
-- Split by a categorical column, with one color and one fit per group (not
-  combined with several Y columns)
+  color and fit, or **All columns** to plot every numeric column against X
+- Split by a categorical column, with one color and one fit per group (can be
+  combined with several Y columns: one series per column and group)
 - Choose the color and size of dots, bars, links and curve
+- Palettes: Default (16 distinct colors), Soft and High contrast
 - Linear or logarithmic scale on each axis
 - Zoom, hover tooltips, editable title and axis names
 - Adjustable fonts (Arial, Times New Roman, Georgia, Inter, IBM Plex Mono),

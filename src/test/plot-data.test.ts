@@ -17,8 +17,8 @@ describe("plot data", () => {
     expect(d.groups[1]?.ys).toEqual([5, 6, 8]);
     expect(d.missing).toBe(1);
   });
-  it("ignores Split by when extra Y columns are used", () => {
+  it("combines Split by with extra Y columns: one series per column and group", () => {
     const d = buildPlotData(table, 1, 2, 0, false, false, [3]);
-    expect(d.groups.map((g) => g.name)).toEqual(["a", "b"]);
+    expect(d.groups.map((g) => g.name)).toEqual(["a · x", "a · y", "b · x", "b · y"]);
   });
 });

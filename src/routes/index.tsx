@@ -46,6 +46,7 @@ const MODELS: { v: ModelKind; label: string }[] = [
 ];
 const NONE = "__none";
 const MAX_EXTRA_Y = 4; // Y2..Y5
+const ALL_COLS = "__all_columns";
 
 function Field({ label, icon, large, children }: { label: string; icon?: React.ReactNode; large?: boolean; children: React.ReactNode }) {
   return (
@@ -68,6 +69,7 @@ function Index() {
   const [xIdx, setXIdx] = useState<number | null>(null);
   const [yIdx, setYIdx] = useState<number | null>(null);
   const [extraYs, setExtraYs] = useState<number[]>([]); // Y2, Y3, ...
+  const [allY, setAllY] = useState(false); // Y = every numeric column except X
   const [groupIdx, setGroupIdx] = useState<number | null>(null);
   const [bars, setBars] = useState<boolean>(DEFAULT_CHART.bars);
   const [points, setPoints] = useState<boolean>(DEFAULT_CHART.points);
@@ -106,6 +108,7 @@ function Index() {
     setYIdx(nums[1]?.index ?? nums[0]?.index ?? null);
     setGroupIdx(null);
     setExtraYs([]);
+    setAllY(false);
     setXName(null);
     setYName(null);
   }, []);
@@ -154,8 +157,9 @@ function Index() {
 
   const plot = useMemo(() => {
     if (!table || table.error || xIdx === null || yIdx === null) return null;
-    return buildPlotData(table, xIdx, yIdx, groupIdx, logX, logY, extraYs);
-  }, [table, xIdx, yIdx, groupIdx, logX, logY, extraYs]);
+    const ys = allY ? numericCols.filter((c) => c.index !== xIdx).map((c) => c.index) : [yIdx, ...extraYs];
+    return buildPlotData(table, xIdx, ys[0] ?? yIdx, groupIdx, logX, logY, ys.slice(1));
+  }, [table, numericCols, xIdx, yIdx, groupIdx, logX, logY, extraYs, allY]);
 
   const series: Series[] = useMemo(() => {
     const colors = PALETTES[palette];
@@ -170,7 +174,7 @@ function Index() {
 
   const colName = (i: number | null) => (i === null ? "" : (table?.columns[i]?.name ?? ""));
   const xLabel = xName ?? colName(xIdx);
-  const yLabel = yName ?? [yIdx, ...extraYs].map(colName).join(", ");
+  const yLabel = yName ?? (allY ? "Value" : [yIdx, ...extraYs].map(colName).join(", "));
   const totalPoints = series.reduce((a, s) => a + s.xs.length, 0);
   const failed = series.filter((s) => s.fit && !s.fit.ok);
   const hasData = !!(table && !table.error);
@@ -287,9 +291,11 @@ function Index() {
               <aside aria-label="Plot options" className="space-y-4">
                 <div className="space-y-2">
                   <ColSelect label="X" value={xIdx} cols={numericCols} onChange={(v) => { setXIdx(v); setXName(null); }} />
-                  <ColSelect label="Y" value={yIdx} cols={numericCols} onChange={(v) => { setYIdx(v); setYName(null); setExtraYs((e) => e.filter((i) => i !== v)); }} />
-                  {Array.from({ length: yIdx === null ? 0 : Math.min(extraYs.length + (canAddY ? 1 : 0), MAX_EXTRA_Y) }, (_, k) => (
-                    <OptionalColSelect key={k} label={`Y${k + 2}`} value={extraYs[k] ?? null} disabled={groupIdx !== null}
+                  <ColSelect label="Y" value={yIdx} cols={numericCols}
+                    onChange={(v) => { setAllY(false); setYIdx(v); setYName(null); setExtraYs((e) => e.filter((i) => i !== v)); }}
+                    {...(numericCols.length >= 3 ? { allOption: { selected: allY, disabled: false, onSelect: () => { setAllY(true); setExtraYs([]); setYName(null); } } } : {})} />
+                  {Array.from({ length: yIdx === null || allY ? 0 : Math.min(extraYs.length + (canAddY ? 1 : 0), MAX_EXTRA_Y) }, (_, k) => (
+                    <OptionalColSelect key={k} label={`Y${k + 2}`} value={extraYs[k] ?? null} disabled={false}
                       cols={numericCols.filter((c) => c.index !== xIdx && c.index !== yIdx && !extraYs.some((e, j) => j !== k && e === c.index))}
                       onChange={(v) => {
                         setYName(null);
@@ -300,9 +306,7 @@ function Index() {
                           return next;
                         });
                       }} />
-                  ))}
-                  {groupIdx !== null && canAddY && <p className="text-xs text-muted-foreground">Y2, Y3... are off while Split by is on.</p>}
-                </div>
+                  ))}                </div>
                 <div className="space-y-1">
                   <Check id="bars" label="Bars" icon={<ChartColumn className="h-8 w-8 text-foreground" aria-hidden />} checked={bars} onChange={setBars} />
                   <Check id="points" label="Dots" icon={<ChartScatter className="h-8 w-8 text-foreground" aria-hidden />} checked={points} onChange={setPoints} />
@@ -373,15 +377,13 @@ function Index() {
               </Drawer>
               <Drawer title="Scales" icon={<Ruler className="h-5 w-5 text-foreground" aria-hidden />}>
                 <Field label="Split by" icon={<Layers className="h-3.5 w-3.5 text-foreground" aria-hidden />}>
-                  <Select value={groupIdx === null ? NONE : String(groupIdx)} disabled={extraYs.length > 0} onValueChange={(v) => setGroupIdx(v === NONE ? null : Number(v))}>
+                  <Select value={groupIdx === null ? NONE : String(groupIdx)} onValueChange={(v) => setGroupIdx(v === NONE ? null : Number(v))}>
                     <SelectTrigger className="bg-card" aria-label="Split by"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value={NONE}>No grouping</SelectItem>
                       {groupCols.map((c) => <SelectItem key={c.index} value={String(c.index)}>{c.name} ({c.distinct} values)</SelectItem>)}
                     </SelectContent>
-                  </Select>
-                  {extraYs.length > 0 && <p className="text-xs text-muted-foreground">Off while Y2, Y3... are in use.</p>}
-                </Field>
+                  </Select>                </Field>
                 <div className="flex items-end pb-2"><Check id="logx" label="Log X" checked={logX} onChange={setLogX} /></div>
                 <div className="flex items-end pb-2"><Check id="logy" label="Log Y" checked={logY} onChange={setLogY} /></div>
               </Drawer>
@@ -534,8 +536,7 @@ const FONT_OPTIONS = [
 const PALETTE_OPTIONS = [
   { v: "balanced", label: "Default" },
   { v: "soft", label: "Soft" },
-  { v: "contrast", label: "High contrast" },
-];
+  { v: "contrast", label: "High contrast" },];
 const POSITION_OPTIONS: { v: FitPosition; label: string }[] = [
   { v: "top-right", label: "Top right" },
   { v: "top-center", label: "Top center" },
@@ -585,16 +586,16 @@ function ColorPicker({ label, value, disabled, onChange }: { label: string; valu
         {open && <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} aria-hidden />}
         {open && (
           <div className="absolute left-0 top-full z-50 mt-1 w-full min-w-28 rounded-md border border-border bg-popover p-1.5 shadow-md">
-          <div className="flex flex-col">
-            <button type="button" title="Palette" aria-label={`${label}: Palette`} aria-pressed={!value}
-              onClick={() => { onChange(null); setOpen(false); }} style={{ background: RAINBOW }}
-              className={`h-4 w-full rounded-sm ${!value ? "border-2 border-foreground" : "border border-popover"}`} />
-            {COLOR_PRESETS.map((c) => (
-              <button key={c.hex} type="button" title={c.name} aria-label={`${label}: ${c.name}`} aria-pressed={value === c.hex}
-                onClick={() => { onChange(c.hex); setOpen(false); }} style={{ backgroundColor: c.hex }}
-                className={`h-4 w-full rounded-sm ${value === c.hex ? "border-2 border-foreground" : "border border-popover"}`} />
-            ))}
-          </div>
+            <div className="flex flex-col">
+              <button type="button" title="Palette" aria-label={`${label}: Palette`} aria-pressed={!value}
+                onClick={() => { onChange(null); setOpen(false); }} style={{ background: RAINBOW }}
+                className={`h-4 w-full rounded-sm ${!value ? "border-2 border-foreground" : "border border-popover"}`} />
+              {COLOR_PRESETS.map((c) => (
+                <button key={c.hex} type="button" title={c.name} aria-label={`${label}: ${c.name}`} aria-pressed={value === c.hex}
+                  onClick={() => { onChange(c.hex); setOpen(false); }} style={{ backgroundColor: c.hex }}
+                  className={`h-4 w-full rounded-sm ${value === c.hex ? "border-2 border-foreground" : "border border-popover"}`} />
+              ))}
+            </div>
           </div>
         )}
       </div>
@@ -613,12 +614,17 @@ function NumSelect({ label, value, options, onChange }: { label: string; value: 
   );
 }
 
-function ColSelect({ label, value, cols, onChange }: { label: string; value: number | null; cols: { index: number; name: string }[]; onChange: (v: number) => void }) {
+/** Column picker. With `allOption`, the list also offers "All columns" (every numeric column except X). */
+function ColSelect({ label, value, cols, onChange, allOption }: { label: string; value: number | null; cols: { index: number; name: string }[]; onChange: (v: number) => void; allOption?: { selected: boolean; disabled: boolean; onSelect: () => void } }) {
+  const current = allOption?.selected ? ALL_COLS : value === null ? undefined : String(value);
   return (
     <Field label={label}>
-      <Select {...(value === null ? {} : { value: String(value) })} onValueChange={(v) => onChange(Number(v))}>
+      <Select {...(current === undefined ? {} : { value: current })} onValueChange={(v) => (v === ALL_COLS ? allOption?.onSelect() : onChange(Number(v)))}>
         <SelectTrigger className="bg-card" aria-label={label}><SelectValue placeholder="Choose a numeric column" /></SelectTrigger>
-        <SelectContent>{cols.map((c) => <SelectItem key={c.index} value={String(c.index)}>{c.name}</SelectItem>)}</SelectContent>
+        <SelectContent>
+          {allOption && <SelectItem value={ALL_COLS} disabled={allOption.disabled}>All columns</SelectItem>}
+          {cols.map((c) => <SelectItem key={c.index} value={String(c.index)}>{c.name}</SelectItem>)}
+        </SelectContent>
       </Select>
     </Field>
   );

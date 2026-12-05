@@ -16,8 +16,8 @@ export interface PlotData {
  * Builds the series to plot.
  * - One Y column, no split: a single series.
  * - One Y column + `groupIdx`: one series per value of the group column.
- * - Extra Y columns (`extraYIdx`): one series per Y column, named after the column
- *   (splitting by a group column is ignored in this case).
+ * - Extra Y columns (`extraYIdx`): one series per Y column, named after the column.
+ * - Extra Y columns + `groupIdx`: one series per Y column and group, named "column · group".
  */
 export function buildPlotData(
   t: ParsedTable,
@@ -31,7 +31,7 @@ export function buildPlotData(
   const xc = t.columns[xIdx];
   const multi = extraYIdx.length > 0;
   const yIdxs = multi ? [yIdx, ...extraYIdx] : [yIdx];
-  const gc = groupIdx === null || multi ? undefined : t.columns[groupIdx];
+  const gc = groupIdx === null ? undefined : t.columns[groupIdx];
   const map = new Map<string, GroupData>();
   let missing = 0;
   let logDropped = 0;
@@ -51,7 +51,8 @@ export function buildPlotData(
         continue;
       }
       const raw = gc?.raw[i];
-      const key = multi ? yc.name : gc ? (isMissing(raw) ? "(no value)" : (raw ?? "").trim()) : "Data";
+      const group = gc ? (isMissing(raw) ? "(no value)" : (raw ?? "").trim()) : null;
+      const key = multi ? (group === null ? yc.name : `${yc.name} · ${group}`) : (group ?? "Data");
       let g = map.get(key);
       if (!g) map.set(key, (g = { name: key, xs: [], ys: [] }));
       g.xs.push(x);

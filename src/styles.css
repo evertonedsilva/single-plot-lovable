@@ -94,6 +94,23 @@
   --plot-contrast-2: oklch(0.61 0.19 35);
   --plot-contrast-3: oklch(0.55 0.13 150);
   --plot-contrast-4: oklch(0.68 0.15 85);
+  /* Extended palette (16 colors): black, red, blue, green, orange, mauve, sky, gray, wine, brown, olive, pink, royal blue, dark green, purple, cyan */
+  --plot-ext-1: #1a1a1a;
+  --plot-ext-2: #e00000;
+  --plot-ext-3: #0072b2;
+  --plot-ext-4: #009e73;
+  --plot-ext-5: #e69f00;
+  --plot-ext-6: #cc79a7;
+  --plot-ext-7: #56b4e9;
+  --plot-ext-8: #7f7f7f;
+  --plot-ext-9: #870303;
+  --plot-ext-10: #492712;
+  --plot-ext-11: #808000;
+  --plot-ext-12: #ff0080;
+  --plot-ext-13: #0000ff;
+  --plot-ext-14: #008000;
+  --plot-ext-15: #6b0086;
+  --plot-ext-16: #39cccc;
 
   --background: oklch(0.987 0.002 180);
   --foreground: oklch(0.27 0.012 180);
@@ -140,6 +157,23 @@
   --plot-contrast-2: oklch(0.61 0.19 35);
   --plot-contrast-3: oklch(0.55 0.13 150);
   --plot-contrast-4: oklch(0.68 0.15 85);
+  /* Extended palette: the darkest colors are lightened so they stay visible on the dark background */
+  --plot-ext-1: #ececec;
+  --plot-ext-2: #ff4d4d;
+  --plot-ext-3: #3aa0e0;
+  --plot-ext-4: #00c08f;
+  --plot-ext-5: #f0b020;
+  --plot-ext-6: #e08ec0;
+  --plot-ext-7: #7cc8f5;
+  --plot-ext-8: #a0a0a0;
+  --plot-ext-9: #e06060;
+  --plot-ext-10: #b8845c;
+  --plot-ext-11: #b0b030;
+  --plot-ext-12: #ff4da6;
+  --plot-ext-13: #6b8cff;
+  --plot-ext-14: #4cb04c;
+  --plot-ext-15: #b565d6;
+  --plot-ext-16: #50dede;
 
   --warning-foreground: oklch(0.8 0.12 75);
   --background: oklch(0.129 0.042 264.695);
