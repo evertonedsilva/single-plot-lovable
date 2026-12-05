@@ -32,12 +32,13 @@ does not load them from an external font service.
   color and fit, or **All columns** to plot every numeric column against X
 - Split by a categorical column, with one color and one fit per group (can be
   combined with several Y columns: one series per column and group)
-- Choose the color and size of dots, bars, links and curve
-- Palettes: Default (16 distinct colors), Soft and High contrast
+- Series colors are picked automatically from 16 distinct colors; you can also
+  choose the color and size of dots, bars, links and curve
 - Linear or logarithmic scale on each axis
 - Zoom, hover tooltips, editable title and axis names
 - Adjustable fonts (Arial, Times New Roman, Georgia, Inter, IBM Plex Mono),
-  color palettes and line widths
+  font size, and dot, bar and line widths
+- Fit equation and R² shown on the plot, in the position you choose
 - Number format for the plot and the fit results: decimal point (English) or
   decimal comma (Portuguese)
 - PNG and SVG export (SVG is vector, ideal for papers and slides)
@@ -71,28 +72,37 @@ does not load them from an external font service.
 4. Fine-tune the rest under **Options**:
    - **Read:** how the file is read (delimiter, decimal separator, header rows)
    - **Labels:** plot title and axis names
-   - **Scales:** logarithmic axes and grouping
-   - **Style:** font, size, palette, line and bar width, and number format
-     (**Graphic Language**)
-5. Click **PNG** or **SVG** to download the plot. The **Data** box at the bottom shows
-   the table that was read.
+   - **Scales:** plot width and height, grouping (**Split by**) and
+     logarithmic axes
+   - **Style:** font and font size, number format (**Graphic language**), size
+     of dots, bars, links and curve, and their colors
+5. Click **PNG** or **SVG** to download the plot. The **Data** box at the bottom
+   shows the table that was read (the first 50 rows).
 
 ## For developers
 
 Built with TypeScript, React, TanStack Start, Vite, Tailwind CSS and Plotly.
 
-Requirements: [Node.js](https://nodejs.org) 20 or newer.
+Requirements: [Node.js](https://nodejs.org) 20.19 or newer (or 22.12 or newer).
 
 ```bash
 npm install      # install dependencies
-npm run dev      # open at http://localhost:8080
+npm run dev      # start the dev server (the address is printed in the terminal)
 npm test         # run the tests
+npm run lint     # check the code
 npm run build    # create the production build
 ```
 
-The core logic lives in `src/lib/`, separate from the UI:
+The page is `src/routes/index.tsx` and the plot is
+`src/components/analysis/PlotView.tsx`. The core logic lives in `src/lib/`,
+separate from the UI:
 - `table-parse.ts` — reading data and detecting its format
+- `plot-data.ts` — turning the table into series (X, Y columns and groups)
 - `regression.ts` — models and curve fitting
+- `chart-options.ts` — chart defaults (colors, sizes, fonts) and trace building
+- `number-format.ts` — decimal point or comma for the plot and fit results
+
+Tests are in `src/test/`.
 
 This project was created with [Lovable](https://lovable.dev) and stays in sync
 with it.
