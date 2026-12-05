@@ -104,8 +104,8 @@ separate from the UI:
 
 Tests are in `src/test/`.
 
-This project was created with [Lovable](https://lovable.dev) and stays in sync
-with it.
+
+This project was created with [Lovable](https://lovable.dev) and stays in sync with it. It was improved with the assistance of Claude (Anthropic).
 
 ## License
 
