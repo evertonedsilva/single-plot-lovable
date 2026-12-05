@@ -383,20 +383,22 @@ function Index() {
                     ),
                   )}
                 </div>
-                <div className="space-y-1">
-                  <Check
-                    id="bars"
-                    label="Bars"
-                    icon={<ChartColumn className="h-8 w-8 text-foreground" aria-hidden />}
-                    checked={bars}
-                    onChange={setBars}
-                  />
+                <div className="w-fit space-y-1">
                   <Check
                     id="points"
                     label="Dots"
                     icon={<ChartScatter className="h-8 w-8 text-foreground" aria-hidden />}
                     checked={points}
                     onChange={setPoints}
+                    boxAfter
+                  />
+                  <Check
+                    id="bars"
+                    label="Bars"
+                    icon={<ChartColumn className="h-8 w-8 text-foreground" aria-hidden />}
+                    checked={bars}
+                    onChange={setBars}
+                    boxAfter
                   />
                   <Check
                     id="lines"
@@ -404,6 +406,7 @@ function Index() {
                     icon={<Waypoints className="h-8 w-8 text-foreground" aria-hidden />}
                     checked={lines}
                     onChange={setLines}
+                    boxAfter
                   />
                 </div>
                 <InlineField
@@ -411,7 +414,7 @@ function Index() {
                     <>
                       Curve
                       <span className="inline-flex items-center">
-                        <ChartLine className="h-8 w-8 text-foreground" aria-hidden />:
+                        <ChartLine className="h-8 w-8 text-foreground" aria-hidden />
                       </span>
                     </>
                   }

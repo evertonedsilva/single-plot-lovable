@@ -91,20 +91,28 @@ export function Check({
   icon,
   checked,
   onChange,
+  boxAfter,
 }: {
   id: string;
   label: string;
   icon?: React.ReactNode;
   checked: boolean;
   onChange: (v: boolean) => void;
+  /** Put the tick box after the text instead of before it. */
+  boxAfter?: boolean;
 }) {
   return (
-    <div className="flex items-center gap-2 py-0.5">
-      <Checkbox id={id} checked={checked} onCheckedChange={(v) => onChange(v === true)} />
+    <div className={`flex items-center gap-2 py-0.5 ${boxAfter ? "justify-end" : ""}`}>
+      {!boxAfter && (
+        <Checkbox id={id} checked={checked} onCheckedChange={(v) => onChange(v === true)} />
+      )}
       <Label htmlFor={id} className="flex cursor-pointer items-center gap-1.5 text-sm font-normal">
         {icon}
         {label}
       </Label>
+      {boxAfter && (
+        <Checkbox id={id} checked={checked} onCheckedChange={(v) => onChange(v === true)} />
+      )}
     </div>
   );
 }
