@@ -1053,12 +1053,22 @@ function ColorPicker({
   onChange: (hex: string | null) => void;
 }) {
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
   const current = COLOR_PRESETS.find((c) => c.hex === value);
   return (
     <InlineField label={label}>
       {/* Plain dropdown (not a floating popover) so it always opens downwards and scrolls with the page. */}
-      <div className="relative w-40">
+      <div
+        className="relative w-40"
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && open) {
+            setOpen(false);
+            triggerRef.current?.focus();
+          }
+        }}
+      >
         <button
+          ref={triggerRef}
           type="button"
           disabled={disabled}
           aria-label={`${label}: ${current?.name ?? "Automatic"}`}
