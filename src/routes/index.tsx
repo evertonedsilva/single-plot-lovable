@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/select";
 import { buildTable, detectOptions, groupCandidates, type ParseOptions } from "@/lib/table-parse";
 import { fitModel, type ModelKind } from "@/lib/regression";
-import { buildPlotData } from "@/lib/plot-data";
+import { buildPlotData, findRepeatedSeries } from "@/lib/plot-data";
 import { PALETTE } from "@/lib/chart-options";
 import { useChartSettings } from "@/hooks/use-chart-settings";
 import { PlotView, type PlotHandle, type Series } from "@/components/analysis/PlotView";
@@ -232,6 +232,15 @@ function Index() {
       allY ? [] : extraXs,
     );
   }, [table, numericCols, xIdx, yIdx, extraXs, groupIdx, logX, logY, extraYs, allY]);
+
+  // Series that use the same X and Y columns as an earlier one.
+  const repeatedSeries = useMemo(
+    () =>
+      allY || xIdx === null || yIdx === null
+        ? []
+        : findRepeatedSeries(xIdx, yIdx, extraYs, extraXs),
+    [allY, xIdx, yIdx, extraYs, extraXs],
+  );
 
   const series: Series[] = useMemo(() => {
     return (
@@ -458,6 +467,15 @@ function Index() {
                       </Fragment>
                     ),
                   )}
+                  {repeatedSeries.map(([first, second]) => (
+                    <p
+                      key={`${first}-${second}`}
+                      className="flex items-start gap-1 text-xs text-warning-foreground"
+                    >
+                      <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
+                      Y{first} and Y{second} use the same X and Y
+                    </p>
+                  ))}
                 </div>
                 <div className="w-fit space-y-1">
                   <Check

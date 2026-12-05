@@ -64,3 +64,26 @@ export function buildPlotData(
   }
   return { groups: [...map.values()], missing, logDropped };
 }
+
+/**
+ * Finds series that repeat an earlier one: same X column and same Y column.
+ * Series are numbered from 1 (Y1, Y2...); each pair is [earlier, later].
+ * `extraXIdx[k]` is the X column of the extra Y number k; null (or missing) means the main X.
+ */
+export function findRepeatedSeries(
+  xIdx: number,
+  yIdx: number,
+  extraYIdx: number[],
+  extraXIdx: (number | null)[] = [],
+): [number, number][] {
+  const columns: [number, number][] = [
+    [xIdx, yIdx],
+    ...extraYIdx.map((y, k): [number, number] => [extraXIdx[k] ?? xIdx, y]),
+  ];
+  const repeated: [number, number][] = [];
+  columns.forEach(([x, y], later) => {
+    const earlier = columns.findIndex(([ex, ey]) => ex === x && ey === y);
+    if (earlier < later) repeated.push([earlier + 1, later + 1]);
+  });
+  return repeated;
+}
