@@ -67,6 +67,7 @@ export function buildPlotData(
 
 /**
  * Finds series that repeat an earlier one: same X column and same Y column.
+ * Columns are given by their position in the table (0 is the first column).
  * Series are numbered from 1 (Y1, Y2...); each pair is [earlier, later].
  * `extraXIdx[k]` is the X column of the extra Y number k; null (or missing) means the main X.
  */
