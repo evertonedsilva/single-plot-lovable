@@ -299,12 +299,12 @@ export function ColSelect({
 }) {
   const current = allOption?.selected ? ALL_COLS : value === null ? undefined : String(value);
   return (
-    <Field label={label}>
+    <InlineField label={label}>
       <Select
         {...(current === undefined ? {} : { value: current })}
         onValueChange={(v) => (v === ALL_COLS ? allOption?.onSelect() : onChange(Number(v)))}
       >
-        <SelectTrigger className="bg-card" aria-label={label}>
+        <SelectTrigger className="min-w-0 flex-1 bg-card" aria-label={label}>
           <SelectValue placeholder="Choose a numeric column" />
         </SelectTrigger>
         <SelectContent>
@@ -320,7 +320,7 @@ export function ColSelect({
           ))}
         </SelectContent>
       </Select>
-    </Field>
+    </InlineField>
   );
 }
 
@@ -330,23 +330,29 @@ export function OptionalColSelect({
   value,
   cols,
   disabled,
+  placeholder = "Specify another",
   onChange,
 }: {
   label: string;
   value: number | null;
   cols: { index: number; name: string }[];
   disabled: boolean;
+  /** Text shown while nothing is chosen. */
+  placeholder?: string;
   onChange: (v: number | null) => void;
 }) {
   return (
-    <Field label={label}>
+    <InlineField label={label}>
       <Select
         value={value === null ? "" : String(value)}
         disabled={disabled}
         onValueChange={(v) => onChange(v === NONE ? null : Number(v))}
       >
-        <SelectTrigger className="bg-card" aria-label={label}>
-          <SelectValue placeholder="Add another column" />
+        <SelectTrigger
+          className={`min-w-0 flex-1 ${value === null ? "bg-muted" : "bg-card"}`}
+          aria-label={label}
+        >
+          <SelectValue placeholder={placeholder} />
         </SelectTrigger>
         <SelectContent>
           {value !== null && <SelectItem value={NONE}>None</SelectItem>}
@@ -357,7 +363,7 @@ export function OptionalColSelect({
           ))}
         </SelectContent>
       </Select>
-    </Field>
+    </InlineField>
   );
 }
 
