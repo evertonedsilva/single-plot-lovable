@@ -5,18 +5,11 @@ import {
   ChartColumn,
   ChartLine,
   ChartScatter,
-  ChevronDown,
   Download,
-  Layers,
-  Ruler,
   ShieldCheck,
-  SlidersHorizontal,
-  Tag,
   Waypoints,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -24,43 +17,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  buildTable,
-  detectOptions,
-  groupCandidates,
-  type DecimalSep,
-  type Delimiter,
-  type ParseOptions,
-} from "@/lib/table-parse";
+import { buildTable, detectOptions, groupCandidates, type ParseOptions } from "@/lib/table-parse";
 import { fitModel, type ModelKind } from "@/lib/regression";
 import { buildPlotData } from "@/lib/plot-data";
-import {
-  DEFAULT_CHART,
-  DOT_SIZES,
-  FONTS,
-  LINE_SIZES,
-  PALETTE,
-  type ElementColors,
-  type FitPosition,
-} from "@/lib/chart-options";
-import { type Decimal } from "@/lib/number-format";
+import { PALETTE } from "@/lib/chart-options";
+import { useChartSettings } from "@/hooks/use-chart-settings";
 import { PlotView, type PlotHandle, type Series } from "@/components/analysis/PlotView";
-import { AbcIcon, ReadIcon } from "@/components/analysis/custom-icons";
 import { DataLoader } from "@/components/analysis/DataLoader";
 import { DataPreview } from "@/components/analysis/DataPreview";
 import { FitResult } from "@/components/analysis/FitResult";
+import { OptionsPanel } from "@/components/analysis/OptionsPanel";
 import {
   Check,
-  ColorPicker,
   ColSelect,
-  Drawer,
   ErrorBox,
   InlineField,
-  LabeledSelect,
-  NONE,
-  OPTION_GRID,
   OptionalColSelect,
-  SizeInput,
 } from "@/components/analysis/form-controls";
 
 export const Route = createFileRoute("/")({
@@ -84,12 +56,6 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const DELIMS: { v: Delimiter; label: string }[] = [
-  { v: ",", label: "Comma ( , )" },
-  { v: ";", label: "Semicolon ( ; )" },
-  { v: "\t", label: "Tab" },
-  { v: " ", label: "Space" },
-];
 const MODELS: { v: ModelKind; label: string }[] = [
   { v: "none", label: "None" },
   { v: "linear", label: "Linear" },
@@ -114,28 +80,51 @@ function Index() {
   const [extraYs, setExtraYs] = useState<number[]>([]); // Y2, Y3, ...
   const [allY, setAllY] = useState(false); // Y = every numeric column except X
   const [groupIdx, setGroupIdx] = useState<number | null>(null);
-  const [bars, setBars] = useState<boolean>(DEFAULT_CHART.bars);
-  const [points, setPoints] = useState<boolean>(DEFAULT_CHART.points);
-  const [lines, setLines] = useState<boolean>(DEFAULT_CHART.lines);
-  const [logX, setLogX] = useState(false);
-  const [logY, setLogY] = useState(false);
-  const [model, setModel] = useState<ModelKind>("none");
-  const [degree, setDegree] = useState(2);
-  const [title, setTitle] = useState("");
+  const settings = useChartSettings();
+  const {
+    bars,
+    setBars,
+    points,
+    setPoints,
+    lines,
+    setLines,
+    logX,
+    setLogX,
+    logY,
+    setLogY,
+    model,
+    setModel,
+    degree,
+    setDegree,
+    title,
+    setTitle,
+    font,
+    setFont,
+    fontSize,
+    setFontSize,
+    elementColors,
+    setElementColors,
+    lineWidth,
+    setLineWidth,
+    curveWidth,
+    setCurveWidth,
+    dotSize,
+    setDotSize,
+    barWidth,
+    setBarWidth,
+    showFit,
+    setShowFit,
+    position,
+    setPosition,
+    decimal,
+    setDecimal,
+    plotWidth,
+    setPlotWidth,
+    plotHeight,
+    setPlotHeight,
+  } = settings;
   const [xName, setXName] = useState<string | null>(null);
   const [yName, setYName] = useState<string | null>(null);
-  const [font, setFont] = useState<keyof typeof FONTS>(DEFAULT_CHART.font);
-  const [fontSize, setFontSize] = useState<number>(DEFAULT_CHART.fontSize);
-  const [elementColors, setElementColors] = useState<ElementColors>({});
-  const [lineWidth, setLineWidth] = useState<number>(DEFAULT_CHART.lineWidth);
-  const [curveWidth, setCurveWidth] = useState<number>(DEFAULT_CHART.curveWidth);
-  const [dotSize, setDotSize] = useState<number>(DEFAULT_CHART.dotSize);
-  const [barWidth, setBarWidth] = useState<number>(DEFAULT_CHART.barWidth);
-  const [showFit, setShowFit] = useState<boolean>(DEFAULT_CHART.showFit);
-  const [position, setPosition] = useState<FitPosition>(DEFAULT_CHART.position);
-  const [decimal, setDecimal] = useState<Decimal>(".");
-  const [plotWidth, setPlotWidth] = useState<number | null>(null); // px; null = automatic
-  const [plotHeight, setPlotHeight] = useState<number | null>(null);
 
   const fileInput = useRef<HTMLInputElement>(null);
   const plotRef = useRef<PlotHandle>(null);
@@ -478,197 +467,19 @@ function Index() {
               </aside>
             </section>
 
-            <section aria-label="Options">
-              <details className="group/adv rounded-lg border border-border bg-card">
-                <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium">
-                  <SlidersHorizontal className="h-5 w-5 text-foreground" aria-hidden /> Options
-                  <ChevronDown className="ml-auto h-4 w-4 text-muted-foreground transition-transform group-open/adv:rotate-180" />
-                </summary>
-                <div className="space-y-2 border-t border-border px-4 py-3">
-                  <Drawer title="Read" icon={<ReadIcon className="text-foreground" />}>
-                    <LabeledSelect
-                      label="Delimiter"
-                      value={opts.delimiter}
-                      options={DELIMS}
-                      onChange={(v) => changeOpts({ delimiter: v as Delimiter })}
-                    />
-                    <LabeledSelect
-                      label="Decimal"
-                      value={opts.decimal}
-                      options={[
-                        { v: ".", label: "Dot (1.5)" },
-                        { v: ",", label: "Comma (1,5)" },
-                      ]}
-                      onChange={(v) => changeOpts({ decimal: v as DecimalSep })}
-                    />
-                    <LabeledSelect
-                      label="Header rows"
-                      value={String(headerCount)}
-                      options={range(0, Math.max(10, headerCount)).map((n) => ({
-                        v: String(n),
-                        label: String(n),
-                      }))}
-                      onChange={(v) => {
-                        const n = Number(v);
-                        changeOpts({ header: n > 0, headerLines: n });
-                      }}
-                    />
-                  </Drawer>
-                  <Drawer
-                    title="Labels"
-                    icon={<Tag className="h-5 w-5 text-foreground" aria-hidden />}
-                  >
-                    <InlineField label="Plot title">
-                      <Input
-                        aria-label="Plot title"
-                        className="w-44"
-                        value={title}
-                        onChange={(e) => setTitle(e.target.value)}
-                        placeholder="No title"
-                      />
-                    </InlineField>
-                    <InlineField label="X label">
-                      <Input
-                        aria-label="X label"
-                        className="w-44"
-                        value={xLabel}
-                        onChange={(e) => setXName(e.target.value)}
-                      />
-                    </InlineField>
-                    <InlineField label="Y label">
-                      <Input
-                        aria-label="Y label"
-                        className="w-44"
-                        value={yLabel}
-                        onChange={(e) => setYName(e.target.value)}
-                      />
-                    </InlineField>
-                  </Drawer>
-                  <Drawer
-                    title="Scales"
-                    icon={<Ruler className="h-5 w-5 text-foreground" aria-hidden />}
-                  >
-                    <SizeInput label="Width" axis="x" value={plotWidth} onChange={setPlotWidth} />
-                    <SizeInput
-                      label="Height"
-                      axis="y"
-                      value={plotHeight}
-                      onChange={setPlotHeight}
-                    />
-                    <InlineField
-                      label={
-                        <>
-                          Split by
-                          <Layers className="h-5 w-5 text-foreground" aria-hidden />
-                        </>
-                      }
-                    >
-                      <Select
-                        value={groupIdx === null ? NONE : String(groupIdx)}
-                        onValueChange={(v) => setGroupIdx(v === NONE ? null : Number(v))}
-                      >
-                        <SelectTrigger className="bg-card" aria-label="Split by">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value={NONE}>No grouping</SelectItem>
-                          {groupCols.map((c) => (
-                            <SelectItem key={c.index} value={String(c.index)}>
-                              {c.name} ({c.distinct} values)
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </InlineField>
-                    <div className="flex items-center gap-x-6">
-                      <Check id="logx" label="Log X" checked={logX} onChange={setLogX} />
-                      <Check id="logy" label="Log Y" checked={logY} onChange={setLogY} />
-                    </div>
-                  </Drawer>
-                  <Drawer title="Style" icon={<AbcIcon />}>
-                    <LabeledSelect
-                      label="Font"
-                      value={font}
-                      options={FONT_OPTIONS}
-                      onChange={(v) => setFont(v as keyof typeof FONTS)}
-                    />
-                    <LabeledSelect
-                      label="Font size"
-                      value={String(fontSize)}
-                      options={range(8, 20).map((n) => ({ v: String(n), label: String(n) }))}
-                      onChange={(v) => setFontSize(Number(v))}
-                    />
-                    <LabeledSelect
-                      label="Number format"
-                      value={decimal}
-                      options={[
-                        { v: ".", label: "EN ( . )" },
-                        { v: ",", label: "PT ( , )" },
-                      ]}
-                      onChange={(v) => setDecimal(v as Decimal)}
-                    />
-                    <div className="space-y-1.5 col-span-full">
-                      <Label className="text-xs">Size:</Label>
-                      <div className={`grid gap-2 ${OPTION_GRID}`}>
-                        <LabeledSelect
-                          label="Dots"
-                          value={String(dotSize)}
-                          options={DOT_SIZES.map((n) => ({ v: String(n), label: `${n} px` }))}
-                          onChange={(v) => setDotSize(Number(v))}
-                        />
-                        <LabeledSelect
-                          label="Bars"
-                          value={String(barWidth)}
-                          options={[10, 20, 40, 60, 80, 100].map((n) => ({
-                            v: String(n),
-                            label: `${n}%`,
-                          }))}
-                          onChange={(v) => setBarWidth(Number(v))}
-                        />
-                        <LabeledSelect
-                          label="Link"
-                          value={String(lineWidth)}
-                          options={LINE_SIZES.map((n) => ({ v: String(n), label: `${n} px` }))}
-                          onChange={(v) => setLineWidth(Number(v))}
-                        />
-                        <LabeledSelect
-                          label="Curve"
-                          value={String(curveWidth)}
-                          options={LINE_SIZES.map((n) => ({ v: String(n), label: `${n} px` }))}
-                          onChange={(v) => setCurveWidth(Number(v))}
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-1.5 col-span-full">
-                      <Label className="text-xs">Color:</Label>
-                      <div className={`grid gap-2 ${OPTION_GRID}`}>
-                        {(
-                          [
-                            ["dots", "Dots"],
-                            ["bars", "Bars"],
-                            ["lines", "Link"],
-                            ["curve", "Curve"],
-                          ] as const
-                        ).map(([key, label]) => (
-                          <ColorPicker
-                            key={key}
-                            label={label}
-                            value={elementColors[key]}
-                            disabled={false}
-                            onChange={(hex) =>
-                              setElementColors((c) => {
-                                const { [key]: _removed, ...rest } = c;
-                                return hex ? { ...rest, [key]: hex } : rest;
-                              })
-                            }
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  </Drawer>
-                </div>
-              </details>
-            </section>
+            <OptionsPanel
+              settings={settings}
+              opts={opts}
+              changeOpts={changeOpts}
+              headerCount={headerCount}
+              groupCols={groupCols}
+              groupIdx={groupIdx}
+              setGroupIdx={setGroupIdx}
+              xLabel={xLabel}
+              setXName={setXName}
+              yLabel={yLabel}
+              setYName={setYName}
+            />
           </>
         )}
 
@@ -692,12 +503,3 @@ function Index() {
     </div>
   );
 }
-
-const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
-const FONT_OPTIONS = [
-  { v: "arial", label: "Arial" },
-  { v: "times", label: "Times New Roman" },
-  { v: "georgia", label: "Georgia" },
-  { v: "inter", label: "Inter" },
-  { v: "mono", label: "IBM Plex Mono" },
-];
