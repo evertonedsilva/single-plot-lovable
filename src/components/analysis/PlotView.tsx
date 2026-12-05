@@ -1,5 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { buildTraces, FONTS, POSITIONS, type ChartOptions, type FitPosition, type Series } from '@/lib/chart-options';
+import { buildTraces, FONTS, GOLDEN_RATIO, POSITIONS, resolveSize, type ChartOptions, type FitPosition, type Series } from '@/lib/chart-options';
 import { formatR2, localizeDecimal, type Decimal } from '@/lib/number-format';
 export type { Series } from '@/lib/chart-options';
 export interface PlotHandle { downloadPng: () => void; downloadSvg: () => void }
@@ -15,6 +15,8 @@ interface Props extends ChartOptions {
   font: keyof typeof FONTS;
   fontSize: number;
   decimal: Decimal;
+  plotWidth?: number | null; // px; empty = automatic (golden ratio)
+  plotHeight?: number | null; // px; empty = automatic (golden ratio)
 }
 type PlotlyModule = typeof import('plotly.js-dist-min');
 function themeColor(token: string): string {
@@ -31,9 +33,11 @@ export const PlotView = forwardRef<PlotHandle, Props>(function PlotView(props, r
   const mainRef = useRef<HTMLDivElement>(null);
   const plotly = useRef<PlotlyModule | null>(null);
   const [error, setError] = useState(false);
+  // Export size: what the user typed, or the golden ratio. On screen the same proportion is shown.
+  const size = resolveSize(props.plotWidth, props.plotHeight);
   const download = (format: 'png' | 'svg') => {
     if (plotly.current && mainRef.current) void plotly.current.downloadImage(mainRef.current,
-      { format, filename: 'single-plot', width: 1200, height: 800 });
+      { format, filename: 'single-plot', width: size.width, height: size.height });
   };
   useImperativeHandle(ref, () => ({ downloadPng: () => download('png'), downloadSvg: () => download('svg') }));
   useEffect(() => {
@@ -70,7 +74,7 @@ export const PlotView = forwardRef<PlotHandle, Props>(function PlotView(props, r
         hovermode: 'closest', dragmode: 'zoom', annotations,
         separators: props.decimal === ',' ? ',.' : '.,',
       }, { responsive: true, displaylogo: false, locale: 'en',
-        toImageButtonOptions: { format: 'png', filename: 'single-plot', width: 1200, height: 800 },
+        toImageButtonOptions: { format: 'png', filename: 'single-plot', width: size.width, height: size.height },
         modeBarButtonsToRemove: ['lasso2d', 'select2d'] });
     })().catch(() => { if (!cancelled) setError(true); });
     return () => { cancelled = true; };
@@ -83,6 +87,10 @@ export const PlotView = forwardRef<PlotHandle, Props>(function PlotView(props, r
     return () => { observer.disconnect(); if (plotly.current) plotly.current.purge(el); };
   }, []);
   return <div className="min-w-0">{error && <p role="alert" className="text-sm text-destructive">Could not display the plot. Reload the page.</p>}
-    <div ref={mainRef} className="h-[340px] w-full sm:h-[360px]" aria-label="Plot" />
+    <div ref={mainRef} aria-label="Plot"
+      className={`mx-auto w-full ${size.custom ? 'max-h-[85vh] min-h-[200px]' : 'max-h-[70vh] min-h-[280px]'}`}
+      style={size.custom
+        ? { maxWidth: size.width, aspectRatio: `${size.width} / ${size.height}` }
+        : { aspectRatio: String(GOLDEN_RATIO) }} />
   </div>;
 });

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useMemo, useRef, useState, type DragEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react";
 import { AlertTriangle, ChartColumn, ChartLine, ChartScatter, ChevronDown, ChevronRight, ClipboardPaste, Download, Eye, FlaskConical, Layers, Ruler, ShieldCheck, SlidersHorizontal, Table, Tag, Upload, Waypoints, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -10,11 +10,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { buildTable, detectOptions, groupCandidates, type DecimalSep, type Delimiter, type ParseOptions } from "@/lib/table-parse";
 import { fitModel, type ModelKind } from "@/lib/regression";
 import { buildPlotData } from "@/lib/plot-data";
-import { COLOR_PRESETS, DEFAULT_CHART, DOT_SIZES, FONTS, LINE_SIZES, PALETTES, type ElementColors, type FitPosition } from "@/lib/chart-options";
+import { clampSize, COLOR_PRESETS, DEFAULT_CHART, DOT_SIZES, FONTS, LINE_SIZES, SIZE_LIMITS, PALETTES, type ElementColors, type FitPosition } from "@/lib/chart-options";
 import { SAMPLE_DATA } from "@/lib/sample-data";
 import { formatR2, localizeDecimal, type Decimal } from "@/lib/number-format";
 import { PlotView, type PlotHandle, type Series } from "@/components/analysis/PlotView";
-import { AbcIcon, DragIcon, ReadIcon } from "@/components/analysis/custom-icons";
+import { AbcIcon, DragIcon, PlotSizeIcon, ReadIcon } from "@/components/analysis/custom-icons";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -92,6 +92,8 @@ function Index() {
   const [showFit, setShowFit] = useState<boolean>(DEFAULT_CHART.showFit);
   const [position, setPosition] = useState<FitPosition>(DEFAULT_CHART.position);
   const [decimal, setDecimal] = useState<Decimal>(".");
+  const [plotWidth, setPlotWidth] = useState<number | null>(null); // px; null = automatic
+  const [plotHeight, setPlotHeight] = useState<number | null>(null);
 
   const fileInput = useRef<HTMLInputElement>(null);
   const plotRef = useRef<PlotHandle>(null);
@@ -273,7 +275,8 @@ function Index() {
                       logX={logX} logY={logY} bars={bars} points={points} lines={lines}
                       lineWidth={lineWidth} curveWidth={curveWidth} dotSize={dotSize} barWidth={barWidth} font={font} fontSize={fontSize}
                       colors={elementColors}
-                      showFit={showFit && model !== "none"} position={position} decimal={decimal} />
+                      showFit={showFit && model !== "none"} position={position} decimal={decimal}
+                      plotWidth={plotWidth} plotHeight={plotHeight} />
                   )}
                 </div>
                 <div className="flex flex-wrap gap-x-5 gap-y-1 pt-2 text-xs text-muted-foreground">
@@ -386,6 +389,10 @@ function Index() {
                   </Select>                </Field>
                 <div className="flex items-end pb-2"><Check id="logx" label="Log X" checked={logX} onChange={setLogX} /></div>
                 <div className="flex items-end pb-2"><Check id="logy" label="Log Y" checked={logY} onChange={setLogY} /></div>
+                <div className="grid grid-cols-2 gap-3 sm:col-span-3">
+                  <SizeInput label="Width" axis="x" value={plotWidth} onChange={setPlotWidth} />
+                  <SizeInput label="Height" axis="y" value={plotHeight} onChange={setPlotHeight} />
+                </div>
               </Drawer>
               <Drawer title="Style" icon={<AbcIcon />}>
                 <NumSelect label="Font" value={font} options={FONT_OPTIONS} onChange={(v) => setFont(v as keyof typeof FONTS)} />
@@ -564,6 +571,31 @@ function Check({ id, label, icon, checked, onChange }: { id: string; label: stri
     <div className="flex items-center gap-2 py-0.5">
       <Checkbox id={id} checked={checked} onCheckedChange={(v) => onChange(v === true)} />
       <Label htmlFor={id} className="flex cursor-pointer items-center gap-1.5 text-sm font-normal">{icon}{label}</Label>
+    </div>
+  );
+}
+
+/** Plot width or height in px: digits only, applied on Enter or when leaving the field, kept inside the limits. Empty = automatic. */
+function SizeInput({ label, axis, value, onChange }: { label: string; axis: "x" | "y"; value: number | null; onChange: (v: number | null) => void }) {
+  const [text, setText] = useState(value === null ? "" : String(value));
+  const limits = SIZE_LIMITS[axis === "x" ? "width" : "height"];
+  useEffect(() => { setText(value === null ? "" : String(value)); }, [value]);
+  const commit = () => {
+    const digits = text.replace(/\D/g, "");
+    if (!digits) { setText(""); onChange(null); return; }
+    const v = clampSize(Number(digits), axis === "x" ? "width" : "height");
+    setText(String(v));
+    onChange(v);
+  };
+  return (
+    <div className="flex min-w-0 items-center gap-2">
+      <PlotSizeIcon axis={axis} className="h-7 w-7 text-foreground" />
+      <Label className="shrink-0">{label}</Label>
+      <Input aria-label={`${label} (px)`} inputMode="numeric" autoComplete="off" placeholder="Auto" title={`${limits.min} to ${limits.max} px`}
+        className="min-w-0 flex-1 bg-card" value={text}
+        onChange={(e) => setText(e.target.value.replace(/\D/g, "").slice(0, 4))}
+        onBlur={commit} onKeyDown={(e) => { if (e.key === "Enter") commit(); }} />
+      <span className="shrink-0 text-xs text-muted-foreground">px</span>
     </div>
   );
 }

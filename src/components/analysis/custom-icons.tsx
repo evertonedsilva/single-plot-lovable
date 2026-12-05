@@ -38,6 +38,32 @@ export function DragIcon({ className = "" }: { className?: string }) {
   );
 }
 
+/** A small chart (L-shaped axes and dots) with a double-headed arrow beside the X axis ("x") or the Y axis ("y"). */
+export function PlotSizeIcon({ axis, className = "" }: { axis: "x" | "y"; className?: string }) {
+  return (
+    <svg
+      aria-hidden
+      viewBox="0 0 28 28"
+      className={`shrink-0 ${className}`}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M7 3v15a2 2 0 0 0 2 2h15" />
+      <circle cx="13" cy="15" r="1.3" fill="currentColor" stroke="none" />
+      <circle cx="16.5" cy="10" r="1.3" fill="currentColor" stroke="none" />
+      <circle cx="21" cy="13" r="1.3" fill="currentColor" stroke="none" />
+      {axis === "x" ? (
+        <path d="M8 25h16M8 25l2.6-2.2M8 25l2.6 2.2M24 25l-2.6-2.2M24 25l-2.6 2.2" />
+      ) : (
+        <path d="M3 4v16M3 4l-2.2 2.6M3 4l2.2 2.6M3 20l-2.2-2.6M3 20l2.2-2.6" />
+      )}
+    </svg>
+  );
+}
+
 /** A sheet of paper with a big ";" (the delimiter the file reader detects), drawn like a mono-font semicolon with round dots. */
 export function ReadIcon({ className = "" }: { className?: string }) {
   return (

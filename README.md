@@ -41,6 +41,8 @@ does not load them from an external font service.
 - Number format for the plot and the fit results: decimal point (English) or
   decimal comma (Portuguese)
 - PNG and SVG export (SVG is vector, ideal for papers and slides)
+- Plot size in the golden ratio by default, or type your own width and height
+  (applies to the screen and to the exports)
 
 **Curve fitting**
 

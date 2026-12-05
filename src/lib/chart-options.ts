@@ -55,6 +55,20 @@ export interface ElementColors {
   lines?: string;
   curve?: string;
 }
+// Plot size. Empty = automatic, in the golden ratio (width : height).
+export const GOLDEN_RATIO = 1.618;
+export const SIZE_LIMITS = { width: { min: 300, max: 2000 }, height: { min: 200, max: 1500 } } as const;
+export function clampSize(value: number, axis: 'width' | 'height'): number {
+  const { min, max } = SIZE_LIMITS[axis];
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+/** Size used for export (and for the on-screen proportion): both values, one value plus the golden ratio, or the default 1200 wide. */
+export function resolveSize(width?: number | null, height?: number | null): { width: number; height: number; custom: boolean } {
+  if (width && height) return { width, height, custom: true };
+  if (width) return { width, height: Math.round(width / GOLDEN_RATIO), custom: true };
+  if (height) return { width: Math.round(height * GOLDEN_RATIO), height, custom: true };
+  return { width: 1200, height: Math.round(1200 / GOLDEN_RATIO), custom: false };
+}
 export interface ChartOptions {
   bars: boolean;
   points: boolean;
