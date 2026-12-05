@@ -702,11 +702,11 @@ function Index() {
                       onChange={(v) => setFontSize(Number(v))}
                     />
                     <LabeledSelect
-                      label="Graphic language"
+                      label="Number format"
                       value={decimal}
                       options={[
-                        { v: ".", label: "English" },
-                        { v: ",", label: "Portuguese" },
+                        { v: ".", label: "EN ( . )" },
+                        { v: ",", label: "PT ( , )" },
                       ]}
                       onChange={(v) => setDecimal(v as Decimal)}
                     />
