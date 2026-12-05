@@ -18,6 +18,7 @@ export interface PlotData {
  * - One Y column + `groupIdx`: one series per value of the group column.
  * - Extra Y columns (`extraYIdx`): one series per Y column, named after the column.
  * - Extra Y columns + `groupIdx`: one series per Y column and group, named "column · group".
+ * - `extraXIdx[k]` is the X column of the extra Y number k; null (or missing) means the main X.
  */
 export function buildPlotData(
   t: ParsedTable,
@@ -27,6 +28,7 @@ export function buildPlotData(
   logX: boolean,
   logY: boolean,
   extraYIdx: number[] = [],
+  extraXIdx: (number | null)[] = [],
 ): PlotData {
   const xc = t.columns[xIdx];
   const multi = extraYIdx.length > 0;
@@ -36,11 +38,12 @@ export function buildPlotData(
   let missing = 0;
   let logDropped = 0;
   if (!xc) return { groups: [], missing, logDropped };
-  for (const yi of yIdxs) {
+  for (const [k, yi] of yIdxs.entries()) {
     const yc = t.columns[yi];
     if (!yc) continue;
+    const seriesX = (k > 0 ? t.columns[extraXIdx[k - 1] ?? xIdx] : xc) ?? xc;
     for (let i = 0; i < t.rowCount; i++) {
-      const x = xc.values[i];
+      const x = seriesX.values[i];
       const y = yc.values[i];
       if (x === null || x === undefined || y === null || y === undefined) {
         missing++;

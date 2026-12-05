@@ -17,6 +17,13 @@ describe("plot data", () => {
     expect(d.groups[1]?.ys).toEqual([5, 6, 8]);
     expect(d.missing).toBe(1);
   });
+  it("lets an extra Y column use its own X column, or the main X when none is given", () => {
+    const own = buildPlotData(table, 1, 2, null, false, false, [3], [2]);
+    expect(own.groups[0]?.xs).toEqual([1, 2, 3, 4]);
+    expect(own.groups[1]?.xs).toEqual([10, 20, 40]);
+    const same = buildPlotData(table, 1, 2, null, false, false, [3], [null]);
+    expect(same.groups[1]?.xs).toEqual([1, 2, 4]);
+  });
   it("combines Split by with extra Y columns: one series per column and group", () => {
     const d = buildPlotData(table, 1, 2, 0, false, false, [3]);
     expect(d.groups.map((g) => g.name)).toEqual(["a · x", "a · y", "b · x", "b · y"]);
