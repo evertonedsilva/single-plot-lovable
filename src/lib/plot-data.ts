@@ -13,6 +13,26 @@ export interface PlotData {
 }
 
 /**
+ * Name for a series of Y number `k`. If another Y already uses the name (same Y column with
+ * another X), it gets a suffix: "a", "a (2)", ... so the two series are not merged.
+ */
+function uniqueName(
+  base: string,
+  k: number,
+  owners: Map<string, number>,
+  resolved: Map<string, string>,
+): string {
+  const id = `${k}|${base}`;
+  const known = resolved.get(id);
+  if (known !== undefined) return known;
+  let name = base;
+  for (let n = 2; owners.has(name) && owners.get(name) !== k; n++) name = `${base} (${n})`;
+  owners.set(name, k);
+  resolved.set(id, name);
+  return name;
+}
+
+/**
  * Builds the series to plot.
  * - One Y column, no split: a single series.
  * - One Y column + `groupIdx`: one series per value of the group column.
@@ -35,6 +55,8 @@ export function buildPlotData(
   const yIdxs = multi ? [yIdx, ...extraYIdx] : [yIdx];
   const gc = groupIdx === null ? undefined : t.columns[groupIdx];
   const map = new Map<string, GroupData>();
+  const owners = new Map<string, number>(); // series name -> Y number that owns it
+  const resolved = new Map<string, string>(); // `${k}|${base name}` -> final series name
   let missing = 0;
   let logDropped = 0;
   if (!xc) return { groups: [], missing, logDropped };
@@ -55,7 +77,8 @@ export function buildPlotData(
       }
       const raw = gc?.raw[i];
       const group = gc ? (isMissing(raw) ? "(no value)" : (raw ?? "").trim()) : null;
-      const key = multi ? (group === null ? yc.name : `${yc.name} · ${group}`) : (group ?? "Data");
+      const base = multi ? (group === null ? yc.name : `${yc.name} · ${group}`) : (group ?? "Data");
+      const key = uniqueName(base, k, owners, resolved);
       let g = map.get(key);
       if (!g) map.set(key, (g = { name: key, xs: [], ys: [] }));
       g.xs.push(x);
