@@ -711,7 +711,7 @@ function Index() {
                       onChange={(v) => setDecimal(v as Decimal)}
                     />
                     <div className="space-y-1.5 col-span-full">
-                      <Label className="text-xs text-muted-foreground">Size:</Label>
+                      <Label className="text-xs">Size:</Label>
                       <div className={`grid gap-2 ${OPTION_GRID}`}>
                         <LabeledSelect
                           label="Dots"
@@ -743,7 +743,7 @@ function Index() {
                       </div>
                     </div>
                     <div className="space-y-1.5 col-span-full">
-                      <Label className="text-xs text-muted-foreground">Color:</Label>
+                      <Label className="text-xs">Color:</Label>
                       <div className={`grid gap-2 ${OPTION_GRID}`}>
                         {(
                           [
