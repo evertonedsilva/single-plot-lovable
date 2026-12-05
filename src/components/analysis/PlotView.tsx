@@ -45,21 +45,45 @@ export const PlotView = forwardRef<PlotHandle, Props>(function PlotView(props, r
   const mainRef = useRef<HTMLDivElement>(null);
   const plotly = useRef<PlotlyModule | null>(null);
   const [error, setError] = useState(false);
+  const {
+    series: sourceSeries,
+    xLabel,
+    yLabel,
+    title,
+    logX,
+    logY,
+    showFit,
+    position,
+    font,
+    fontSize,
+    decimal,
+    bars,
+    points,
+    lines,
+    lineWidth,
+    curveWidth,
+    dotSize,
+    barWidth,
+    colors,
+  } = props;
   // Export size: what the user typed, or the golden ratio. On screen the same proportion is shown.
   const size = resolveSize(props.plotWidth, props.plotHeight);
+  const { width: sizeWidth, height: sizeHeight } = size;
   const download = (format: "png" | "svg") => {
     if (plotly.current && mainRef.current)
       void plotly.current.downloadImage(mainRef.current, {
         format,
         filename: "single-plot",
-        width: size.width,
-        height: size.height,
+        width: sizeWidth,
+        height: sizeHeight,
       });
   };
   useImperativeHandle(ref, () => ({
     downloadPng: () => download("png"),
     downloadSvg: () => download("svg"),
   }));
+  // Depends on each value it uses (not on the whole props object), so the plot is redrawn only
+  // when one of them changes.
   useEffect(() => {
     let cancelled = false;
     void (async () => {
@@ -69,14 +93,24 @@ export const PlotView = forwardRef<PlotHandle, Props>(function PlotView(props, r
       const mod = imported.default ?? imported;
       if (cancelled || !mainRef.current) return;
       plotly.current = mod;
-      const series = props.series.map((s) => ({ ...s, color: themeColor(s.color) }));
-      const data = buildTraces(series, props, props.logX).map((trace) => ({
+      const series = sourceSeries.map((s) => ({ ...s, color: themeColor(s.color) }));
+      const chartOptions: ChartOptions = {
+        bars,
+        points,
+        lines,
+        lineWidth,
+        curveWidth,
+        dotSize,
+        barWidth,
+        ...(colors ? { colors } : {}),
+      };
+      const data = buildTraces(series, chartOptions, logX).map((trace) => ({
         ...trace,
-        hovertemplate: `${escape(props.xLabel)}: %{x}<br>${escape(props.yLabel)}: %{y}<extra>%{fullData.name}</extra>`,
+        hovertemplate: `${escape(xLabel)}: %{x}<br>${escape(yLabel)}: %{y}<extra>%{fullData.name}</extra>`,
       }));
       const grid = themeColor("--border");
-      const axis = (title: string, log: boolean): Partial<Plotly.LayoutAxis> => ({
-        title: { text: escape(title) },
+      const axis = (axisTitle: string, log: boolean): Partial<Plotly.LayoutAxis> => ({
+        title: { text: escape(axisTitle) },
         type: log ? "log" : "linear",
         gridcolor: grid,
         zerolinecolor: grid,
@@ -86,21 +120,19 @@ export const PlotView = forwardRef<PlotHandle, Props>(function PlotView(props, r
       });
       const fits = series.filter((s) => s.fit?.ok);
       const annotations: Partial<Plotly.Annotations>[] =
-        props.showFit && fits.length
+        showFit && fits.length
           ? [
               {
-                ...POSITIONS[props.position],
+                ...POSITIONS[position],
                 xref: "paper",
                 yref: "paper",
                 showarrow: false,
                 align:
-                  POSITIONS[props.position].xanchor === "center"
-                    ? "center"
-                    : POSITIONS[props.position].xanchor,
+                  POSITIONS[position].xanchor === "center" ? "center" : POSITIONS[position].xanchor,
                 text: fits
                   .map((s) =>
                     s.fit?.ok
-                      ? `${series.length > 1 ? `${escape(s.name)}: ` : ""}${escape(localizeDecimal(s.fit.equation, props.decimal))}<br>R² = ${formatR2(s.fit.r2, props.decimal)}`
+                      ? `${series.length > 1 ? `${escape(s.name)}: ` : ""}${escape(localizeDecimal(s.fit.equation, decimal))}<br>R² = ${formatR2(s.fit.r2, decimal)}`
                       : "",
                   )
                   .join("<br><br>"),
@@ -109,8 +141,8 @@ export const PlotView = forwardRef<PlotHandle, Props>(function PlotView(props, r
                 borderwidth: 1,
                 borderpad: 6,
                 font: {
-                  family: FONTS[props.font],
-                  size: props.fontSize,
+                  family: FONTS[font],
+                  size: fontSize,
                   color: themeColor("--foreground"),
                 },
               },
@@ -121,23 +153,23 @@ export const PlotView = forwardRef<PlotHandle, Props>(function PlotView(props, r
         data,
         {
           font: {
-            family: FONTS[props.font],
-            size: props.fontSize,
+            family: FONTS[font],
+            size: fontSize,
             color: themeColor("--foreground"),
           },
-          title: { text: escape(props.title) },
+          title: { text: escape(title) },
           paper_bgcolor: themeColor("--card"),
           plot_bgcolor: themeColor("--card"),
-          margin: { l: 55, r: 20, t: props.title ? 55 : 25, b: 60 },
-          xaxis: axis(props.xLabel, props.logX),
-          yaxis: axis(props.yLabel, props.logY),
+          margin: { l: 55, r: 20, t: title ? 55 : 25, b: 60 },
+          xaxis: axis(xLabel, logX),
+          yaxis: axis(yLabel, logY),
           barmode: "overlay",
           showlegend: series.length > 1,
           legend: { orientation: "h", y: -0.22 },
           hovermode: "closest",
           dragmode: "zoom",
           annotations,
-          separators: props.decimal === "," ? ",." : ".,",
+          separators: decimal === "," ? ",." : ".,",
         },
         {
           responsive: true,
@@ -146,8 +178,8 @@ export const PlotView = forwardRef<PlotHandle, Props>(function PlotView(props, r
           toImageButtonOptions: {
             format: "png",
             filename: "single-plot",
-            width: size.width,
-            height: size.height,
+            width: sizeWidth,
+            height: sizeHeight,
           },
           modeBarButtonsToRemove: ["lasso2d", "select2d"],
         },
@@ -158,7 +190,29 @@ export const PlotView = forwardRef<PlotHandle, Props>(function PlotView(props, r
     return () => {
       cancelled = true;
     };
-  }, [props]);
+  }, [
+    sourceSeries,
+    xLabel,
+    yLabel,
+    title,
+    logX,
+    logY,
+    showFit,
+    position,
+    font,
+    fontSize,
+    decimal,
+    bars,
+    points,
+    lines,
+    lineWidth,
+    curveWidth,
+    dotSize,
+    barWidth,
+    colors,
+    sizeWidth,
+    sizeHeight,
+  ]);
   useEffect(() => {
     const el = mainRef.current;
     if (!el) return;
