@@ -77,7 +77,11 @@ function consistency(rows: string[][]): { mode: number; frac: number } {
 }
 
 export function detectDelimiter(text: string): Delimiter {
-  const sample = text.replace(/^\uFEFF/, "").split(/\r?\n/).slice(0, 60).join("\n");
+  const sample = text
+    .replace(/^\uFEFF/, "")
+    .split(/\r?\n/)
+    .slice(0, 60)
+    .join("\n");
   const order: Delimiter[] = ["\t", ";", ",", " "];
   for (const d of order) {
     const rows = splitRows(sample, d);
@@ -135,12 +139,24 @@ export function detectHeaderLines(rows: string[][], decimal: DecimalSep): number
   const { mode } = consistency(rows);
   const sample = rows.slice(0, 300);
   const numericColumns = Array.from({ length: mode }, (_, j) => j).filter((j) => {
-    const cells = sample.filter((r) => r.length === mode && r.some((c) => parseNumber(c, decimal) !== null)).slice(-30).map((r) => r[j]).filter((c) => !isMissing(c));
-    return cells.length > 0 && cells.filter((c) => parseNumber(c, decimal) !== null).length / cells.length >= 0.8;
+    const cells = sample
+      .filter((r) => r.length === mode && r.some((c) => parseNumber(c, decimal) !== null))
+      .slice(-30)
+      .map((r) => r[j])
+      .filter((c) => !isMissing(c));
+    return (
+      cells.length > 0 &&
+      cells.filter((c) => parseNumber(c, decimal) !== null).length / cells.length >= 0.8
+    );
   });
   if (!numericColumns.length) return detectHeader(rows, decimal) ? 1 : 0;
-  const looksLikeData = (r: string[]) => r.length === mode && numericColumns.some((j) => parseNumber(r[j], decimal) !== null) && numericColumns.every((j) => isMissing(r[j]) || parseNumber(r[j], decimal) !== null);
-  const start = sample.findIndex((r, i) => looksLikeData(r) && sample.slice(i, i + 3).every(looksLikeData));
+  const looksLikeData = (r: string[]) =>
+    r.length === mode &&
+    numericColumns.some((j) => parseNumber(r[j], decimal) !== null) &&
+    numericColumns.every((j) => isMissing(r[j]) || parseNumber(r[j], decimal) !== null);
+  const start = sample.findIndex(
+    (r, i) => looksLikeData(r) && sample.slice(i, i + 3).every(looksLikeData),
+  );
   return start < 0 ? (detectHeader(rows, decimal) ? 1 : 0) : start;
 }
 
@@ -155,16 +171,27 @@ export function detectOptions(text: string): ParseOptions {
 const INDEX_NAME = /^(rownames|row\.names|row_names|unnamed:?\s*\d*|\.\.\.\d+)$/i;
 
 export function buildTable(text: string, options: ParseOptions): ParsedTable {
-  const empty: ParsedTable = { options, columns: [], rowCount: 0, headerRow: null, dataRows: [], error: null };
+  const empty: ParsedTable = {
+    options,
+    columns: [],
+    rowCount: 0,
+    headerRow: null,
+    dataRows: [],
+    error: null,
+  };
   if (!text.trim()) return { ...empty, error: "The file or text is empty." };
   const rows = splitRows(text, options.delimiter);
   if (rows.length === 0) return { ...empty, error: "No data rows found." };
   const width = Math.max(...rows.map((r) => r.length));
   const padded = rows.map((r) => Array.from({ length: width }, (_, j) => r[j] ?? ""));
-  const count = Math.min(rows.length, Math.max(0, Math.floor(options.headerLines ?? (options.header ? 1 : 0))));
+  const count = Math.min(
+    rows.length,
+    Math.max(0, Math.floor(options.headerLines ?? (options.header ? 1 : 0))),
+  );
   const headerRow = count > 0 ? (padded[count - 1] ?? null) : null;
   const dataRows = padded.slice(count);
-  if (dataRows.length === 0) return { ...empty, headerRow, error: "Only the header was found, with no data rows." };
+  if (dataRows.length === 0)
+    return { ...empty, headerRow, error: "Only the header was found, with no data rows." };
 
   const used = new Map<string, number>();
   const columns: Column[] = [];
@@ -183,7 +210,8 @@ export function buildTable(text: string, options: ParseOptions): ParsedTable {
     const distinct = new Set(present).size;
     let ignoreReason: string | null = null;
     if (type === "empty") ignoreReason = "coluna vazia";
-    else if (headerRow && (headerName === "" || INDEX_NAME.test(headerName))) ignoreReason = "row numbers";
+    else if (headerRow && (headerName === "" || INDEX_NAME.test(headerName)))
+      ignoreReason = "row numbers";
     columns.push({
       index: j,
       name,
@@ -195,7 +223,14 @@ export function buildTable(text: string, options: ParseOptions): ParsedTable {
       ignoreReason,
     });
   }
-  const result: ParsedTable = { options, columns, rowCount: dataRows.length, headerRow, dataRows, error: null };
+  const result: ParsedTable = {
+    options,
+    columns,
+    rowCount: dataRows.length,
+    headerRow,
+    dataRows,
+    error: null,
+  };
   if (!columns.some((c) => !c.ignored && c.type === "numeric"))
     result.error = "No numeric column found. Check the column delimiter and the decimal separator.";
   return result;

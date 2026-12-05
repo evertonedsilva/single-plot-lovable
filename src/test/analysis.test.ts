@@ -49,7 +49,7 @@ describe("leitura de dados", () => {
     expect(parseNumber("NA", ".")).toBeNull();
   });
   it("ignora coluna de numeração de linhas", () => {
-    const t = buildTable(',x,y\n1,1,2\n2,2,3\n', detectOptions(',x,y\n1,1,2\n2,2,3\n'));
+    const t = buildTable(",x,y\n1,1,2\n2,2,3\n", detectOptions(",x,y\n1,1,2\n2,2,3\n"));
     expect(t.columns[0]?.ignored).toBe(true);
   });
 });
@@ -57,12 +57,20 @@ describe("leitura de dados", () => {
 describe("regressão", () => {
   const xs = [0, 1, 2, 3, 4, 5, 6, 7, 8];
   it("linear exato", () => {
-    const r = fitModel("linear", xs, xs.map((x) => 2 * x + 1));
+    const r = fitModel(
+      "linear",
+      xs,
+      xs.map((x) => 2 * x + 1),
+    );
     expect(r?.ok && r.params[1]).toBeCloseTo(2);
     expect(r?.ok && r.r2).toBeCloseTo(1);
   });
   it("exponencial recupera parâmetros", () => {
-    const r = fitModel("exp", xs, xs.map((x) => 3 * Math.exp(-0.4 * x)));
+    const r = fitModel(
+      "exp",
+      xs,
+      xs.map((x) => 3 * Math.exp(-0.4 * x)),
+    );
     expect(r?.ok).toBe(true);
     if (r?.ok) {
       expect(r.params[0]).toBeCloseTo(3, 3);
@@ -70,12 +78,21 @@ describe("regressão", () => {
     }
   });
   it("logística recupera ponto médio", () => {
-    const r = fitModel("logistic", xs, xs.map((x) => 1 + 9 / (1 + Math.exp(-1.5 * (x - 4)))));
+    const r = fitModel(
+      "logistic",
+      xs,
+      xs.map((x) => 1 + 9 / (1 + Math.exp(-1.5 * (x - 4)))),
+    );
     expect(r?.ok).toBe(true);
     if (r?.ok) expect(r.params[2]).toBeCloseTo(4, 2);
   });
   it("polinomial grau 3", () => {
-    const r = fitModel("poly", xs, xs.map((x) => x ** 3 - 2 * x), 3);
+    const r = fitModel(
+      "poly",
+      xs,
+      xs.map((x) => x ** 3 - 2 * x),
+      3,
+    );
     expect(r?.ok && r.params[3]).toBeCloseTo(1, 5);
   });
 });

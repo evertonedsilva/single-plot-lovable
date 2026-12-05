@@ -32,7 +32,12 @@ export function DragIcon({ className = "" }: { className?: string }) {
       <path d="M12 2v4a1 1 0 0 0 1 1h4" />
       <path
         d="M10.5 10.5v11l2.9-2.6 2 3.9 2.1-1-2-3.8h4z"
-        style={{ fill: "currentColor", stroke: "var(--card)", strokeWidth: 2.5, paintOrder: "stroke" }}
+        style={{
+          fill: "currentColor",
+          stroke: "var(--card)",
+          strokeWidth: 2.5,
+          paintOrder: "stroke",
+        }}
       />
     </svg>
   );

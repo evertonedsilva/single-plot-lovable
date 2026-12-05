@@ -1,7 +1,15 @@
 export type ModelKind = "none" | "linear" | "poly" | "exp" | "power" | "logistic";
 
 export type FitResult =
-  | { ok: true; params: number[]; predict: (x: number) => number; equation: string; r2: number; n: number; note: string | null }
+  | {
+      ok: true;
+      params: number[];
+      predict: (x: number) => number;
+      equation: string;
+      r2: number;
+      n: number;
+      note: string | null;
+    }
   | { ok: false; reason: string; n: number };
 
 export function solveLinear(A: number[][], b: number[]): number[] | null {
@@ -87,7 +95,12 @@ function polyFit(xs: number[], ys: number[], deg: number): FitResult {
     }
   });
   const c = solveLinear(A, b);
-  if (!c) return { ok: false, reason: "Singular system: not enough distinct X values for this degree.", n };
+  if (!c)
+    return {
+      ok: false,
+      reason: "Singular system: not enough distinct X values for this degree.",
+      n,
+    };
   const predict = (x: number) => {
     const t = (x - m) / s;
     return c.reduce((acc, ci, p) => acc + ci * t ** p, 0);
@@ -95,14 +108,23 @@ function polyFit(xs: number[], ys: number[], deg: number): FitResult {
   // Expand into raw coefficients for display.
   const raw = Array<number>(k).fill(0);
   for (let p = 0; p < k; p++)
-    for (let j = 0; j <= p; j++) raw[j] = raw[j]! + (c[p]! / s ** p) * binom(p, j) * (-m) ** (p - j);
+    for (let j = 0; j <= p; j++)
+      raw[j] = raw[j]! + (c[p]! / s ** p) * binom(p, j) * (-m) ** (p - j);
   let eq = "y = ";
   for (let p = deg; p >= 0; p--) {
     const v = raw[p]!;
     const term = p === 0 ? "" : p === 1 ? "·x" : `·x^${p}`;
     eq += p === deg ? `${fmt(v)}${term}` : `${signed(v)}${term}`;
   }
-  return { ok: true, params: raw, predict, equation: eq, r2: rSquared(xs, ys, predict), n, note: null };
+  return {
+    ok: true,
+    params: raw,
+    predict,
+    equation: eq,
+    r2: rSquared(xs, ys, predict),
+    n,
+    note: null,
+  };
 }
 
 type Model = (x: number, p: number[]) => number;
@@ -141,7 +163,9 @@ export function levenbergMarquardt(
     if (!JTJ.flat().every(Number.isFinite)) return { p, converged: false, sse };
     let improved = false;
     while (lambda < 1e12) {
-      const A = JTJ.map((row, a) => row.map((v, b) => (a === b ? v + lambda * Math.max(v, 1e-12) : v)));
+      const A = JTJ.map((row, a) =>
+        row.map((v, b) => (a === b ? v + lambda * Math.max(v, 1e-12) : v)),
+      );
       const delta = solveLinear(A, JTr);
       if (delta) {
         const pn = p.map((v, j) => v + delta[j]!);
@@ -183,7 +207,12 @@ function nonlinear(
     const r = levenbergMarquardt(f, xs, ys, s);
     if (r.converged && r.p.every(Number.isFinite) && (!best || r.sse < best.sse)) best = r;
   }
-  if (!best) return { ok: false, reason: "The fit did not converge. Try another model or check the data.", n };
+  if (!best)
+    return {
+      ok: false,
+      reason: "The fit did not converge. Try another model or check the data.",
+      n,
+    };
   const p = best.p;
   const predict = (x: number) => f(x, p);
   const r2 = rSquared(xs, ys, predict);
@@ -192,7 +221,12 @@ function nonlinear(
   return { ok: true, params: p, predict, equation: eq(p), r2, n, note };
 }
 
-export function fitModel(kind: ModelKind, xIn: number[], yIn: number[], degree = 2): FitResult | null {
+export function fitModel(
+  kind: ModelKind,
+  xIn: number[],
+  yIn: number[],
+  degree = 2,
+): FitResult | null {
   if (kind === "none") return null;
   let xs = xIn;
   let ys = yIn;
@@ -203,26 +237,64 @@ export function fitModel(kind: ModelKind, xIn: number[], yIn: number[], degree =
     if (!r) return { ok: false, reason: "All X values are equal.", n: xs.length };
     const [a, b] = r;
     const predict = (x: number) => a + b * x;
-    return { ok: true, params: [a, b], predict, equation: `y = ${fmt(b)}·x${signed(a)}`, r2: rSquared(xs, ys, predict), n: xs.length, note: null };
+    return {
+      ok: true,
+      params: [a, b],
+      predict,
+      equation: `y = ${fmt(b)}·x${signed(a)}`,
+      r2: rSquared(xs, ys, predict),
+      n: xs.length,
+      note: null,
+    };
   }
   if (kind === "poly") return polyFit(xs, ys, Math.min(6, Math.max(2, Math.round(degree))));
 
   if (kind === "exp") {
     const pos = xs.map((x, i) => [x, ys[i]!] as const).filter(([, y]) => y > 0);
-    const lf = pos.length >= 2 ? linearFit(pos.map((q) => q[0]), pos.map((q) => Math.log(q[1]))) : null;
+    const lf =
+      pos.length >= 2
+        ? linearFit(
+            pos.map((q) => q[0]),
+            pos.map((q) => Math.log(q[1])),
+          )
+        : null;
     const meanY = ys.reduce((a, b) => a + b, 0) / ys.length;
-    const starts = lf ? [[Math.exp(lf[0]), lf[1]], [meanY, 0]] : [[meanY, 0]];
-    return nonlinear((x, p) => p[0]! * Math.exp(p[1]! * x), xs, ys, starts, (p) => `y = ${fmt(p[0]!)}·e^(${fmt(p[1]!)}·x)`, null);
+    const starts = lf
+      ? [
+          [Math.exp(lf[0]), lf[1]],
+          [meanY, 0],
+        ]
+      : [[meanY, 0]];
+    return nonlinear(
+      (x, p) => p[0]! * Math.exp(p[1]! * x),
+      xs,
+      ys,
+      starts,
+      (p) => `y = ${fmt(p[0]!)}·e^(${fmt(p[1]!)}·x)`,
+      null,
+    );
   }
   if (kind === "power") {
     const keep = xs.map((x, i) => i).filter((i) => xs[i]! > 0);
     const dropped = xs.length - keep.length;
     xs = keep.map((i) => xIn[i]!);
     ys = keep.map((i) => yIn[i]!);
-    if (xs.length < 2) return { ok: false, reason: "The power model needs positive X values.", n: xs.length };
+    if (xs.length < 2)
+      return { ok: false, reason: "The power model needs positive X values.", n: xs.length };
     const pos = keep.filter((i) => yIn[i]! > 0);
-    const lf = pos.length >= 2 ? linearFit(pos.map((i) => Math.log(xIn[i]!)), pos.map((i) => Math.log(yIn[i]!))) : null;
-    const starts = lf ? [[Math.exp(lf[0]), lf[1]], [1, 1]] : [[1, 1]];
+    const lf =
+      pos.length >= 2
+        ? linearFit(
+            pos.map((i) => Math.log(xIn[i]!)),
+            pos.map((i) => Math.log(yIn[i]!)),
+          )
+        : null;
+    const starts = lf
+      ? [
+          [Math.exp(lf[0]), lf[1]],
+          [1, 1],
+        ]
+      : [[1, 1]];
     return nonlinear(
       (x, p) => p[0]! * Math.pow(x, p[1]!),
       xs,
@@ -233,7 +305,8 @@ export function fitModel(kind: ModelKind, xIn: number[], yIn: number[], degree =
     );
   }
   // 4-parameter logistic: y = A + (B − A) / (1 + e^(−k(x − x0)))
-  if (xs.length < 4) return { ok: false, reason: "The logistic model needs at least 4 points.", n: xs.length };
+  if (xs.length < 4)
+    return { ok: false, reason: "The logistic model needs at least 4 points.", n: xs.length };
   const sorted = xs.map((x, i) => [x, ys[i]!] as const).sort((a, b) => a[0] - b[0]);
   const minX = sorted[0]![0];
   const maxX = sorted[sorted.length - 1]![0];
@@ -250,7 +323,8 @@ export function fitModel(kind: ModelKind, xIn: number[], yIn: number[], degree =
     xs,
     ys,
     starts,
-    (p) => `y = ${fmt(p[0]!)} + (${fmt(p[1]!)}${signed(-p[0]!)}) / (1 + e^(${fmt(-p[3]!)}·(x${signed(-p[2]!)})))`,
+    (p) =>
+      `y = ${fmt(p[0]!)} + (${fmt(p[1]!)}${signed(-p[0]!)}) / (1 + e^(${fmt(-p[3]!)}·(x${signed(-p[2]!)})))`,
     null,
   );
 }

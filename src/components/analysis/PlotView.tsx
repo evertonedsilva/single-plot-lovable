@@ -1,8 +1,20 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
-import { buildTraces, FONTS, GOLDEN_RATIO, POSITIONS, resolveSize, type ChartOptions, type FitPosition, type Series } from '@/lib/chart-options';
-import { formatR2, localizeDecimal, type Decimal } from '@/lib/number-format';
-export type { Series } from '@/lib/chart-options';
-export interface PlotHandle { downloadPng: () => void; downloadSvg: () => void }
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from "react";
+import {
+  buildTraces,
+  FONTS,
+  GOLDEN_RATIO,
+  POSITIONS,
+  resolveSize,
+  type ChartOptions,
+  type FitPosition,
+  type Series,
+} from "@/lib/chart-options";
+import { formatR2, localizeDecimal, type Decimal } from "@/lib/number-format";
+export type { Series } from "@/lib/chart-options";
+export interface PlotHandle {
+  downloadPng: () => void;
+  downloadSvg: () => void;
+}
 interface Props extends ChartOptions {
   series: Series[];
   xLabel: string;
@@ -18,32 +30,42 @@ interface Props extends ChartOptions {
   plotWidth?: number | null; // px; empty = automatic (golden ratio)
   plotHeight?: number | null; // px; empty = automatic (golden ratio)
 }
-type PlotlyModule = typeof import('plotly.js-dist-min');
+type PlotlyModule = typeof import("plotly.js-dist-min");
 function themeColor(token: string): string {
   const value = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
-  const context = document.createElement('canvas').getContext('2d');
+  const context = document.createElement("canvas").getContext("2d");
   if (!context) return value;
   context.fillStyle = value;
   context.fillRect(0, 0, 1, 1);
   const [r, g, b] = context.getImageData(0, 0, 1, 1).data;
   return `rgb(${r ?? 0}, ${g ?? 0}, ${b ?? 0})`;
 }
-const escape = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const escape = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 export const PlotView = forwardRef<PlotHandle, Props>(function PlotView(props, ref) {
   const mainRef = useRef<HTMLDivElement>(null);
   const plotly = useRef<PlotlyModule | null>(null);
   const [error, setError] = useState(false);
   // Export size: what the user typed, or the golden ratio. On screen the same proportion is shown.
   const size = resolveSize(props.plotWidth, props.plotHeight);
-  const download = (format: 'png' | 'svg') => {
-    if (plotly.current && mainRef.current) void plotly.current.downloadImage(mainRef.current,
-      { format, filename: 'single-plot', width: size.width, height: size.height });
+  const download = (format: "png" | "svg") => {
+    if (plotly.current && mainRef.current)
+      void plotly.current.downloadImage(mainRef.current, {
+        format,
+        filename: "single-plot",
+        width: size.width,
+        height: size.height,
+      });
   };
-  useImperativeHandle(ref, () => ({ downloadPng: () => download('png'), downloadSvg: () => download('svg') }));
+  useImperativeHandle(ref, () => ({
+    downloadPng: () => download("png"),
+    downloadSvg: () => download("svg"),
+  }));
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      const imported = (await import('plotly.js-basic-dist-min')) as unknown as PlotlyModule & { default?: PlotlyModule };
+      const imported = (await import("plotly.js-basic-dist-min")) as unknown as PlotlyModule & {
+        default?: PlotlyModule;
+      };
       const mod = imported.default ?? imported;
       if (cancelled || !mainRef.current) return;
       plotly.current = mod;
@@ -52,45 +74,120 @@ export const PlotView = forwardRef<PlotHandle, Props>(function PlotView(props, r
         ...trace,
         hovertemplate: `${escape(props.xLabel)}: %{x}<br>${escape(props.yLabel)}: %{y}<extra>%{fullData.name}</extra>`,
       }));
-      const grid = themeColor('--border');
+      const grid = themeColor("--border");
       const axis = (title: string, log: boolean): Partial<Plotly.LayoutAxis> => ({
-        title: { text: escape(title) }, type: log ? 'log' : 'linear', gridcolor: grid, zerolinecolor: grid,
-        linecolor: grid, ticks: 'outside', automargin: true,
+        title: { text: escape(title) },
+        type: log ? "log" : "linear",
+        gridcolor: grid,
+        zerolinecolor: grid,
+        linecolor: grid,
+        ticks: "outside",
+        automargin: true,
       });
       const fits = series.filter((s) => s.fit?.ok);
-      const annotations: Partial<Plotly.Annotations>[] = props.showFit && fits.length ? [{
-        ...POSITIONS[props.position], xref: 'paper', yref: 'paper', showarrow: false,
-        align: POSITIONS[props.position].xanchor === 'center' ? 'center' : POSITIONS[props.position].xanchor,
-        text: fits.map((s) => s.fit?.ok ? `${series.length > 1 ? `${escape(s.name)}: ` : ''}${escape(localizeDecimal(s.fit.equation, props.decimal))}<br>R² = ${formatR2(s.fit.r2, props.decimal)}` : '').join('<br><br>'),
-        bgcolor: themeColor('--card'), bordercolor: grid, borderwidth: 1, borderpad: 6,
-        font: { family: FONTS[props.font], size: props.fontSize, color: themeColor('--foreground') },
-      }] : [];
-      await mod.react(mainRef.current, data, {
-        font: { family: FONTS[props.font], size: props.fontSize, color: themeColor('--foreground') },
-        title: { text: escape(props.title) }, paper_bgcolor: themeColor('--card'), plot_bgcolor: themeColor('--card'),
-        margin: { l: 55, r: 20, t: props.title ? 55 : 25, b: 60 },
-        xaxis: axis(props.xLabel, props.logX), yaxis: axis(props.yLabel, props.logY),
-        barmode: 'overlay', showlegend: series.length > 1, legend: { orientation: 'h', y: -0.22 },
-        hovermode: 'closest', dragmode: 'zoom', annotations,
-        separators: props.decimal === ',' ? ',.' : '.,',
-      }, { responsive: true, displaylogo: false, locale: 'en',
-        toImageButtonOptions: { format: 'png', filename: 'single-plot', width: size.width, height: size.height },
-        modeBarButtonsToRemove: ['lasso2d', 'select2d'] });
-    })().catch(() => { if (!cancelled) setError(true); });
-    return () => { cancelled = true; };
+      const annotations: Partial<Plotly.Annotations>[] =
+        props.showFit && fits.length
+          ? [
+              {
+                ...POSITIONS[props.position],
+                xref: "paper",
+                yref: "paper",
+                showarrow: false,
+                align:
+                  POSITIONS[props.position].xanchor === "center"
+                    ? "center"
+                    : POSITIONS[props.position].xanchor,
+                text: fits
+                  .map((s) =>
+                    s.fit?.ok
+                      ? `${series.length > 1 ? `${escape(s.name)}: ` : ""}${escape(localizeDecimal(s.fit.equation, props.decimal))}<br>R² = ${formatR2(s.fit.r2, props.decimal)}`
+                      : "",
+                  )
+                  .join("<br><br>"),
+                bgcolor: themeColor("--card"),
+                bordercolor: grid,
+                borderwidth: 1,
+                borderpad: 6,
+                font: {
+                  family: FONTS[props.font],
+                  size: props.fontSize,
+                  color: themeColor("--foreground"),
+                },
+              },
+            ]
+          : [];
+      await mod.react(
+        mainRef.current,
+        data,
+        {
+          font: {
+            family: FONTS[props.font],
+            size: props.fontSize,
+            color: themeColor("--foreground"),
+          },
+          title: { text: escape(props.title) },
+          paper_bgcolor: themeColor("--card"),
+          plot_bgcolor: themeColor("--card"),
+          margin: { l: 55, r: 20, t: props.title ? 55 : 25, b: 60 },
+          xaxis: axis(props.xLabel, props.logX),
+          yaxis: axis(props.yLabel, props.logY),
+          barmode: "overlay",
+          showlegend: series.length > 1,
+          legend: { orientation: "h", y: -0.22 },
+          hovermode: "closest",
+          dragmode: "zoom",
+          annotations,
+          separators: props.decimal === "," ? ",." : ".,",
+        },
+        {
+          responsive: true,
+          displaylogo: false,
+          locale: "en",
+          toImageButtonOptions: {
+            format: "png",
+            filename: "single-plot",
+            width: size.width,
+            height: size.height,
+          },
+          modeBarButtonsToRemove: ["lasso2d", "select2d"],
+        },
+      );
+    })().catch(() => {
+      if (!cancelled) setError(true);
+    });
+    return () => {
+      cancelled = true;
+    };
   }, [props]);
   useEffect(() => {
     const el = mainRef.current;
     if (!el) return;
-    const observer = new ResizeObserver(() => { if (plotly.current) void plotly.current.Plots.resize(el); });
+    const observer = new ResizeObserver(() => {
+      if (plotly.current) void plotly.current.Plots.resize(el);
+    });
     observer.observe(el);
-    return () => { observer.disconnect(); if (plotly.current) plotly.current.purge(el); };
+    return () => {
+      observer.disconnect();
+      if (plotly.current) plotly.current.purge(el);
+    };
   }, []);
-  return <div className="min-w-0">{error && <p role="alert" className="text-sm text-destructive">Could not display the plot. Reload the page.</p>}
-    <div ref={mainRef} aria-label="Plot"
-      className={`mx-auto w-full ${size.custom ? 'max-h-[85vh] min-h-[200px]' : 'max-h-[70vh] min-h-[280px]'}`}
-      style={size.custom
-        ? { maxWidth: size.width, aspectRatio: `${size.width} / ${size.height}` }
-        : { aspectRatio: String(GOLDEN_RATIO) }} />
-  </div>;
+  return (
+    <div className="min-w-0">
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          Could not display the plot. Reload the page.
+        </p>
+      )}
+      <div
+        ref={mainRef}
+        aria-label="Plot"
+        className={`mx-auto w-full ${size.custom ? "max-h-[85vh] min-h-[200px]" : "max-h-[70vh] min-h-[280px]"}`}
+        style={
+          size.custom
+            ? { maxWidth: size.width, aspectRatio: `${size.width} / ${size.height}` }
+            : { aspectRatio: String(GOLDEN_RATIO) }
+        }
+      />
+    </div>
+  );
 });
