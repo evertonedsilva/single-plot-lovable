@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildTable, detectOptions } from "@/lib/table-parse";
-import { buildPlotData, findRepeatedSeries } from "@/lib/plot-data";
+import { buildPlotData, findRepeatedSeries, setExtraXAt } from "@/lib/plot-data";
 
 const txt = "g;t;a;b\nx;1;10;5\nx;2;20;6\ny;3;30;NA\ny;4;40;8\n";
 const table = buildTable(txt, detectOptions(txt));
@@ -59,5 +59,24 @@ describe("findRepeatedSeries (warning for series with the same X and Y)", () => 
       [1, 2],
       [1, 3],
     ]);
+  });
+});
+
+// Regression test: removing a Y used to move the own X of another series onto the wrong one.
+describe("extra X boxes after removing a Y", () => {
+  it("keeps each extra Y with its own X when an earlier Y is removed", () => {
+    // Column positions: 0=t, 1=a, 2=b, 3=c, 4=d, 5=e. X1=t, Y1=a, Y2=b, Y3=c, Y4=d.
+    const six = "t;a;b;c;d;e\n1;10;5;7;2;100\n2;20;6;8;3;200\n";
+    const tbl = buildTable(six, detectOptions(six));
+    // Same steps as the screen: only the X of Y4 is picked (column e = 5). The list of extra Xs
+    // is by position (X2, X3, X4); the two earlier positions become null ("Same as X1").
+    const picked = setExtraXAt([], 2, 5); // [null, null, 5]
+    // Y2 is removed: its position (0) leaves the list, giving [null, 5].
+    const afterRemoving = picked.filter((_, j) => j !== 0);
+    // The remaining extra Ys are c (3) and d (4).
+    const d = buildPlotData(tbl, 0, 1, null, false, false, [3, 4], afterRemoving);
+    expect(d.groups.map((g) => g.name)).toEqual(["a", "c", "d"]);
+    expect(d.groups[1]?.xs).toEqual([1, 2]); // c still uses X1 (t)
+    expect(d.groups[2]?.xs).toEqual([100, 200]); // d still uses its own X (e)
   });
 });

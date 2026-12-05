@@ -66,6 +66,21 @@ export function buildPlotData(
 }
 
 /**
+ * Returns a copy of the list of extra X columns with position `k` set to `value`.
+ * Position 0 is the X of Y2, position 1 the X of Y3, and so on. Earlier empty positions become
+ * null ("Same as X1"), so the list never has empty slots that would shift when a Y is removed.
+ */
+export function setExtraXAt(
+  xs: (number | null)[],
+  k: number,
+  value: number | null,
+): (number | null)[] {
+  const next = Array.from({ length: Math.max(xs.length, k + 1) }, (_, j) => xs[j] ?? null);
+  next[k] = value;
+  return next;
+}
+
+/**
  * Finds series that repeat an earlier one: same X column and same Y column.
  * Columns are given by their position in the table (0 is the first column).
  * Series are numbered from 1 (Y1, Y2...); each pair is [earlier, later].

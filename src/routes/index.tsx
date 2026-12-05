@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/select";
 import { buildTable, detectOptions, groupCandidates, type ParseOptions } from "@/lib/table-parse";
 import { fitModel, type ModelKind } from "@/lib/regression";
-import { buildPlotData, findRepeatedSeries } from "@/lib/plot-data";
+import { buildPlotData, findRepeatedSeries, setExtraXAt } from "@/lib/plot-data";
 import { PALETTE } from "@/lib/chart-options";
 import { useChartSettings } from "@/hooks/use-chart-settings";
 import { PlotView, type PlotHandle, type Series } from "@/components/analysis/PlotView";
@@ -435,13 +435,7 @@ function Index() {
                               value={extraXs[k] ?? null}
                               disabled={false}
                               cols={numericCols}
-                              onChange={(v) =>
-                                setExtraXs((xs) => {
-                                  const next = [...xs];
-                                  next[k] = v;
-                                  return next;
-                                })
-                              }
+                              onChange={(v) => setExtraXs((xs) => setExtraXAt(xs, k, v))}
                             />
                           </ColRow>
                         )}
@@ -472,8 +466,8 @@ function Index() {
                       key={`${first}-${second}`}
                       className="flex items-start gap-1 text-xs text-warning-foreground"
                     >
-                      <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />
-                      Y{first} and Y{second} use the same X and Y
+                      <AlertTriangle className="mt-0.5 h-3 w-3 shrink-0" />Y{first} and Y{second}{" "}
+                      use the same X and Y
                     </p>
                   ))}
                 </div>
