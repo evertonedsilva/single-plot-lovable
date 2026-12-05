@@ -24,7 +24,7 @@ export const POSITIONS = {
 } as const;
 export type FitPosition = keyof typeof POSITIONS;
 export const PALETTES = {
-  // Default: 16 strong, distinct colors (black first); defined in styles.css as --plot-ext-1..16.
+  // Default: 16 strong, distinct colors (the app's green first, then red, blue and black); defined in styles.css as --plot-ext-1..16.
   balanced: Array.from({ length: 16 }, (_, i) => `--plot-ext-${i + 1}`),
   soft: ['--plot-soft-1', '--plot-soft-2', '--plot-soft-3', '--plot-soft-4'],
   contrast: ['--plot-contrast-1', '--plot-contrast-2', '--plot-contrast-3', '--plot-contrast-4'],
