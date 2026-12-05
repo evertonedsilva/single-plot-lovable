@@ -192,6 +192,8 @@ export function levenbergMarquardt(
   return { p, converged: false, sse };
 }
 
+const GOOD_ENOUGH_R2 = 0.99999;
+
 function nonlinear(
   f: Model,
   xs: number[],
@@ -206,6 +208,8 @@ function nonlinear(
     if (!s.every(Number.isFinite)) continue;
     const r = levenbergMarquardt(f, xs, ys, s);
     if (r.converged && r.p.every(Number.isFinite) && (!best || r.sse < best.sse)) best = r;
+    // A start that already fits very well: skip the remaining ones.
+    if (best && rSquared(xs, ys, (x) => f(x, best!.p)) >= GOOD_ENOUGH_R2) break;
   }
   if (!best)
     return {
