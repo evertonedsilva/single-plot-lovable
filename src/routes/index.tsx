@@ -624,7 +624,7 @@ function Index() {
                     <InlineField label="Plot title">
                       <Input
                         aria-label="Plot title"
-                        className="w-48"
+                        className="w-44"
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
                         placeholder="No title"
@@ -633,7 +633,7 @@ function Index() {
                     <InlineField label="X label">
                       <Input
                         aria-label="X label"
-                        className="w-48"
+                        className="w-44"
                         value={xLabel}
                         onChange={(e) => setXName(e.target.value)}
                       />
@@ -641,7 +641,7 @@ function Index() {
                     <InlineField label="Y label">
                       <Input
                         aria-label="Y label"
-                        className="w-48"
+                        className="w-44"
                         value={yLabel}
                         onChange={(e) => setYName(e.target.value)}
                       />
@@ -651,43 +651,41 @@ function Index() {
                     title="Scales"
                     icon={<Ruler className="h-5 w-5 text-foreground" aria-hidden />}
                   >
-                    <div className="flex flex-wrap items-center gap-x-16 gap-y-2 col-span-full">
-                      <SizeInput label="Width" axis="x" value={plotWidth} onChange={setPlotWidth} />
-                      <SizeInput
-                        label="Height"
-                        axis="y"
-                        value={plotHeight}
-                        onChange={setPlotHeight}
-                      />
-                      <InlineField
-                        label={
-                          <>
-                            Split by
-                            <Layers className="h-3.5 w-3.5 text-foreground" aria-hidden />
-                          </>
-                        }
+                    <SizeInput label="Width" axis="x" value={plotWidth} onChange={setPlotWidth} />
+                    <SizeInput
+                      label="Height"
+                      axis="y"
+                      value={plotHeight}
+                      onChange={setPlotHeight}
+                    />
+                    <InlineField
+                      label={
+                        <>
+                          Split by
+                          <Layers className="h-5 w-5 text-foreground" aria-hidden />
+                        </>
+                      }
+                    >
+                      <Select
+                        value={groupIdx === null ? NONE : String(groupIdx)}
+                        onValueChange={(v) => setGroupIdx(v === NONE ? null : Number(v))}
                       >
-                        <Select
-                          value={groupIdx === null ? NONE : String(groupIdx)}
-                          onValueChange={(v) => setGroupIdx(v === NONE ? null : Number(v))}
-                        >
-                          <SelectTrigger className="bg-card" aria-label="Split by">
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value={NONE}>No grouping</SelectItem>
-                            {groupCols.map((c) => (
-                              <SelectItem key={c.index} value={String(c.index)}>
-                                {c.name} ({c.distinct} values)
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </InlineField>
-                      <div className="flex items-center gap-x-6">
-                        <Check id="logx" label="Log X" checked={logX} onChange={setLogX} />
-                        <Check id="logy" label="Log Y" checked={logY} onChange={setLogY} />
-                      </div>
+                        <SelectTrigger className="bg-card" aria-label="Split by">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={NONE}>No grouping</SelectItem>
+                          {groupCols.map((c) => (
+                            <SelectItem key={c.index} value={String(c.index)}>
+                              {c.name} ({c.distinct} values)
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </InlineField>
+                    <div className="flex items-center gap-x-6">
+                      <Check id="logx" label="Log X" checked={logX} onChange={setLogX} />
+                      <Check id="logy" label="Log Y" checked={logY} onChange={setLogY} />
                     </div>
                   </Drawer>
                   <Drawer title="Style" icon={<AbcIcon />}>
@@ -714,7 +712,7 @@ function Index() {
                     />
                     <div className="space-y-1.5 col-span-full">
                       <Label className="text-xs text-muted-foreground">Size:</Label>
-                      <div className="flex flex-wrap gap-x-6 gap-y-2">
+                      <div className={`grid gap-2 ${OPTION_GRID}`}>
                         <LabeledSelect
                           label="Dots"
                           value={String(dotSize)}
@@ -746,7 +744,7 @@ function Index() {
                     </div>
                     <div className="space-y-1.5 col-span-full">
                       <Label className="text-xs text-muted-foreground">Color:</Label>
-                      <div className="flex flex-wrap gap-x-6 gap-y-2">
+                      <div className={`grid gap-2 ${OPTION_GRID}`}>
                         {(
                           [
                             ["dots", "Dots"],
@@ -938,6 +936,9 @@ const POSITION_OPTIONS: { v: FitPosition; label: string }[] = [
   { v: "bottom-left", label: "Bottom left" },
 ];
 
+/** Same columns for every row of the Options drawers, so the fields line up from one row to the next. */
+const OPTION_GRID = "grid-cols-[repeat(auto-fill,minmax(15rem,1fr))]";
+
 function Drawer({
   title,
   icon,
@@ -954,7 +955,9 @@ function Drawer({
         {icon}
         {title}
       </summary>
-      <div className="grid gap-2 border-t border-border px-3 py-2.5 grid-cols-[repeat(auto-fill,minmax(17rem,1fr))] [&_*]:font-[500]! [&_label]:text-[11px] [&_button[role=combobox]]:h-7 [&_button[role=combobox]]:w-40 [&_button[role=combobox]]:text-xs [&_input]:h-7 [&_input]:text-xs [&_input]:md:text-xs">
+      <div
+        className={`grid gap-2 border-t border-border px-3 py-2.5 ${OPTION_GRID} [&_*]:font-[500]! [&_label]:text-[11px] [&_button[role=combobox]]:h-7 [&_button[role=combobox]]:w-40 [&_button[role=combobox]]:text-xs [&_input]:h-7 [&_input]:text-xs [&_input]:md:text-xs`}
+      >
         {children}
       </div>
     </details>
@@ -1015,7 +1018,7 @@ function SizeInput({
   };
   return (
     <div className="flex min-w-0 items-center gap-2">
-      <PlotSizeIcon axis={axis} className="h-7 w-7 text-foreground" />
+      <PlotSizeIcon axis={axis} className="h-5 w-5 text-foreground" />
       <Label className="shrink-0">{label}</Label>
       <Input
         aria-label={`${label} (px)`}
