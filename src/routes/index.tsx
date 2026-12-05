@@ -1,5 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useCallback, useMemo, useRef, useState, type DragEvent } from "react";
+import {
+  Fragment,
+  useCallback,
+  useMemo,
+  useRef,
+  useState,
+  type DragEvent,
+  type ReactNode,
+} from "react";
 import {
   AlertTriangle,
   ChartColumn,
@@ -66,6 +74,19 @@ const MODELS: { v: ModelKind; label: string }[] = [
 ];
 const MAX_EXTRA_Y = 4; // Y2..Y5
 
+/** Width of the "All others" button column. The empty spacers under it keep every column box the same width. */
+const SIDE_SLOT = "w-[4.5rem] shrink-0";
+
+/** One column box on its own row, with an empty slot at the end when the "All others" button takes one. */
+function ColRow({ spacer, children }: { spacer: boolean; children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-3">
+      <div className="min-w-0 flex-1">{children}</div>
+      {spacer && <div className={SIDE_SLOT} aria-hidden />}
+    </div>
+  );
+}
+
 function Index() {
   const [text, setText] = useState("");
   const [source, setSource] = useState<string | null>(null);
@@ -78,6 +99,7 @@ function Index() {
   const [xIdx, setXIdx] = useState<number | null>(null);
   const [yIdx, setYIdx] = useState<number | null>(null);
   const [extraYs, setExtraYs] = useState<number[]>([]); // Y2, Y3, ...
+  const [extraXs, setExtraXs] = useState<(number | null)[]>([]); // X2, X3... (one per extra Y; empty = same as X1)
   const [allY, setAllY] = useState(false); // Y = every numeric column except X
   const [groupIdx, setGroupIdx] = useState<number | null>(null);
   const settings = useChartSettings();
@@ -137,6 +159,8 @@ function Index() {
   const groupCols = useMemo(() => (table ? groupCandidates(table) : []), [table]);
   // The boxes (X + Y + Y2, Y3...) never outnumber the numeric columns.
   const canAddY = 2 + extraYs.length < numericCols.length;
+  // Each extra Y gets its own X (X2 for Y2...), only when X1, X2, Y1 and Y2 can all be different columns.
+  const showX2 = numericCols.length >= 4 && !allY && yIdx !== null;
 
   const pickDefaults = useCallback((t: ReturnType<typeof buildTable>) => {
     const nums = t.columns.filter((c) => !c.ignored && c.type === "numeric");
@@ -144,6 +168,7 @@ function Index() {
     setYIdx(nums[1]?.index ?? nums[0]?.index ?? null);
     setGroupIdx(null);
     setExtraYs([]);
+    setExtraXs([]);
     setAllY(false);
     setXName(null);
     setYName(null);
@@ -196,8 +221,17 @@ function Index() {
     const ys = allY
       ? numericCols.filter((c) => c.index !== xIdx).map((c) => c.index)
       : [yIdx, ...extraYs];
-    return buildPlotData(table, xIdx, ys[0] ?? yIdx, groupIdx, logX, logY, ys.slice(1));
-  }, [table, numericCols, xIdx, yIdx, groupIdx, logX, logY, extraYs, allY]);
+    return buildPlotData(
+      table,
+      xIdx,
+      ys[0] ?? yIdx,
+      groupIdx,
+      logX,
+      logY,
+      ys.slice(1),
+      allY ? [] : extraXs,
+    );
+  }, [table, numericCols, xIdx, yIdx, extraXs, groupIdx, logX, logY, extraYs, allY]);
 
   const series: Series[] = useMemo(() => {
     return (
@@ -210,8 +244,10 @@ function Index() {
   }, [plot, model, degree]);
 
   const colName = (i: number | null) => (i === null ? "" : (table?.columns[i]?.name ?? ""));
-  const xLabel = xName ?? colName(xIdx);
-  const yLabel = yName ?? (allY ? "Value" : [yIdx, ...extraYs].map(colName).join(", "));
+  // X columns actually used: X1, plus the own X of each extra Y that has been chosen.
+  const usedXs = allY ? [xIdx] : [xIdx, ...extraYs.map((_, k) => extraXs[k] ?? xIdx)];
+  const xLabel = xName ?? [...new Set(usedXs.map(colName))].join(", ");
+  const yLabel = yName ?? (allY ? "All" : [yIdx, ...extraYs].map(colName).join(", "));
   const totalPoints = series.reduce((a, s) => a + s.xs.length, 0);
   const hasData = !!(table && !table.error);
   const headerCount = opts?.headerLines ?? (opts?.header ? 1 : 0);
@@ -269,7 +305,7 @@ function Index() {
           <>
             <section
               aria-label="Plot and options"
-              className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_240px]"
+              className="grid min-w-0 gap-5 lg:grid-cols-[minmax(0,1fr)_300px]"
             >
               <div className="min-w-0">
                 <div className="min-w-0 rounded-lg border border-border bg-card p-2">
@@ -318,39 +354,64 @@ function Index() {
 
               <aside aria-label="Plot options" className="space-y-4">
                 <div className="space-y-2">
-                  <ColSelect
-                    label="X"
-                    value={xIdx}
-                    cols={numericCols}
-                    onChange={(v) => {
-                      setXIdx(v);
-                      setXName(null);
-                    }}
-                  />
-                  <ColSelect
-                    label="Y"
-                    value={yIdx}
-                    cols={numericCols}
-                    onChange={(v) => {
-                      setAllY(false);
-                      setYIdx(v);
-                      setYName(null);
-                      setExtraYs((e) => e.filter((i) => i !== v));
-                    }}
-                    {...(numericCols.length >= 3
-                      ? {
-                          allOption: {
-                            selected: allY,
-                            disabled: false,
-                            onSelect: () => {
-                              setAllY(true);
-                              setExtraYs([]);
-                              setYName(null);
-                            },
-                          },
-                        }
-                      : {})}
-                  />
+                  <ColRow spacer={numericCols.length >= 3}>
+                    <ColSelect
+                      label={showX2 ? "X1" : "X"}
+                      value={xIdx}
+                      cols={numericCols.filter((c) => !extraYs.includes(c.index))}
+                      onChange={(v) => {
+                        setXIdx(v);
+                        setXName(null);
+                        setExtraXs((xs) => xs.map((i) => (i === v ? null : i)));
+                      }}
+                    />
+                  </ColRow>
+                  <div className="flex items-center gap-3">
+                    <div className="min-w-0 flex-1">
+                      <ColSelect
+                        label={showX2 ? "Y1" : "Y"}
+                        value={yIdx}
+                        cols={numericCols.filter((c) => !extraXs.includes(c.index))}
+                        onChange={(v) => {
+                          setAllY(false);
+                          setYIdx(v);
+                          setYName(null);
+                          setExtraXs(extraXs.filter((_, j) => extraYs[j] !== v));
+                          setExtraYs((e) => e.filter((i) => i !== v));
+                        }}
+                        {...(numericCols.length >= 3
+                          ? {
+                              allOption: {
+                                selected: allY,
+                                disabled: false,
+                                onSelect: () => {
+                                  setAllY(true);
+                                  setYName(null);
+                                },
+                              },
+                            }
+                          : {})}
+                      />
+                    </div>
+                    {numericCols.length >= 3 && (
+                      <div className={SIDE_SLOT}>
+                        <Check
+                          id="all-y"
+                          label={
+                            <span className="block text-xs leading-tight">
+                              All <br />
+                              others
+                            </span>
+                          }
+                          checked={allY}
+                          onChange={(v) => {
+                            setAllY(v);
+                            setYName(null);
+                          }}
+                        />
+                      </div>
+                    )}
+                  </div>
                   {Array.from(
                     {
                       length:
@@ -359,27 +420,56 @@ function Index() {
                           : Math.min(extraYs.length + (canAddY ? 1 : 0), MAX_EXTRA_Y),
                     },
                     (_, k) => (
-                      <OptionalColSelect
-                        key={k}
-                        label={`Y${k + 2}`}
-                        value={extraYs[k] ?? null}
-                        disabled={false}
-                        cols={numericCols.filter(
-                          (c) =>
-                            c.index !== xIdx &&
-                            c.index !== yIdx &&
-                            !extraYs.some((e, j) => j !== k && e === c.index),
+                      <Fragment key={k}>
+                        {showX2 && (
+                          <ColRow spacer={numericCols.length >= 3}>
+                            <OptionalColSelect
+                              label={`X${k + 2}`}
+                              placeholder="Same as X1"
+                              value={extraXs[k] ?? null}
+                              disabled={false}
+                              cols={numericCols.filter(
+                                (c) =>
+                                  c.index !== xIdx &&
+                                  c.index !== yIdx &&
+                                  !extraYs.includes(c.index),
+                              )}
+                              onChange={(v) =>
+                                setExtraXs((xs) => {
+                                  const next = [...xs];
+                                  next[k] = v;
+                                  return next;
+                                })
+                              }
+                            />
+                          </ColRow>
                         )}
-                        onChange={(v) => {
-                          setYName(null);
-                          setExtraYs((e) => {
-                            const next = [...e];
-                            if (v === null) next.splice(k, 1);
-                            else next[k] = v;
-                            return next;
-                          });
-                        }}
-                      />
+                        <ColRow spacer={numericCols.length >= 3}>
+                          <OptionalColSelect
+                            label={`Y${k + 2}`}
+                            value={extraYs[k] ?? null}
+                            disabled={false}
+                            cols={numericCols.filter(
+                              (c) =>
+                                c.index !== xIdx &&
+                                c.index !== yIdx &&
+                                !extraXs.includes(c.index) &&
+                                !extraYs.some((e, j) => j !== k && e === c.index),
+                            )}
+                            onChange={(v) => {
+                              setYName(null);
+                              setExtraYs((e) => {
+                                const next = [...e];
+                                if (v === null) next.splice(k, 1);
+                                else next[k] = v;
+                                return next;
+                              });
+                              // The X of a removed Y goes with it, so the others keep their own X.
+                              if (v === null) setExtraXs((xs) => xs.filter((_, j) => j !== k));
+                            }}
+                          />
+                        </ColRow>
+                      </Fragment>
                     ),
                   )}
                 </div>

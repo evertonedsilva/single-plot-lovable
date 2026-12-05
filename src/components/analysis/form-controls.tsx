@@ -97,7 +97,7 @@ export function Check({
   boxAfter,
 }: {
   id: string;
-  label: string;
+  label: React.ReactNode;
   icon?: React.ReactNode;
   checked: boolean;
   onChange: (v: boolean) => void;
@@ -283,7 +283,7 @@ export function LabeledSelect({
   );
 }
 
-/** Column picker. With `allOption`, the list also offers "All columns" (every numeric column except X). */
+/** Column picker. With `allOption`, the list also offers "All others columns" (every numeric column except X). */
 export function ColSelect({
   label,
   value,
@@ -310,7 +310,7 @@ export function ColSelect({
         <SelectContent>
           {allOption && (
             <SelectItem value={ALL_COLS} disabled={allOption.disabled}>
-              All columns
+              All others columns
             </SelectItem>
           )}
           {cols.map((c) => (
